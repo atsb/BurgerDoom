@@ -154,9 +154,9 @@ void PM_CheckPosition (void)
 		xl = 0;
 	if (yl<0)
 		yl = 0;
-	if (xh>=BlockMapWidth)
+	if ((Word)xh>=BlockMapWidth)
 		xh = BlockMapWidth-1;
-	if (yh>=BlockMapHeight)
+	if ((Word)yh>=BlockMapHeight)
 		yh = BlockMapHeight-1;
 
 	for (bx=xl ; bx<=xh ; bx++)
@@ -178,9 +178,9 @@ void PM_CheckPosition (void)
 		xl = 0;
 	if (yl<0)
 		yl = 0;
-	if (xh>=BlockMapWidth)
+	if ((Word)xh>=BlockMapWidth)
 		xh = BlockMapWidth-1;
-	if (yh>=BlockMapHeight)
+	if ((Word)yh>=BlockMapHeight)
 		yh = BlockMapHeight-1;
 
 	for (bx=xl ; bx<=xh ; bx++)

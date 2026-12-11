@@ -33,19 +33,19 @@ typedef enum {		/* Cheat enum */
 } cheat_e;
 
 static Byte CheatStrings[ch_maxcheats][9] = { /* order should mirror cheat_e */
-	{"SEEALLUAC"},	/* allmap cheat */
-	{"SEERUBBLE"},	/* Things cheat */
-	{"URABADASS"},	/* God mode */
-	{"ALABARACA"},	/* All weapons */
-	{"SUCCEDALL"},	/* Level access */
-	{"URSURREAL"}	/* Large screens */
+	{'S','E','E','A','L','L','U','A','C'},	/* allmap cheat */
+	{'S','E','E','R','U','B','B','L','E'},	/* Things cheat */
+	{'U','R','A','B','A','D','A','S','S'},	/* God mode */
+	{'A','L','A','B','A','R','A','C','A'},	/* All weapons */
+	{'S','U','C','C','E','D','A','L','L'},	/* Level access */
+	{'U','R','S','U','R','R','E','A','L'}	/* Large screens */
 };
 
 #define CHEATLETTERS 9
 
 static Word codes[CHEATLETTERS] = {PadA,PadB,PadC,PadUp,PadDown,PadLeft,PadRight,
 	PadLeftShift,PadRightShift};	/* Masks for the joypad */
-static Byte CheatLetter[CHEATLETTERS] = {"ABCUDLRSE"};
+static Byte CheatLetter[CHEATLETTERS] = {'A','B','C','U','D','L','R','S','E'};
 
 static Byte CurrentCheat[9];	/* Current cheat string */
 
@@ -299,6 +299,10 @@ void AM_Control(player_t *player)
 	case ch_largescreen:
 		LowDetail = TRUE;
 		WritePrefsFile();
+		break;
+	case ch_maxcheats:
+	default:
+		break;
 	}
 
 	if (FollowMode) {		/* Test here to make SURE I get called at least once */

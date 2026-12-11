@@ -93,6 +93,9 @@ static void T_MoveCeiling(ceiling_t *ceiling)
 			case fastCrushAndRaise:
 			case crushAndRaise:
 				ceiling->direction = -1;		/* Go down now */
+				break;
+			default:
+				break;
 			}
 		}
 	} else if (ceiling->direction==-1) { 		/* Going down? */
@@ -105,18 +108,25 @@ static void T_MoveCeiling(ceiling_t *ceiling)
 			switch(ceiling->type) {
 			case crushAndRaise:
 				ceiling->speed = CEILSPEED;		/* Reset the speed ALWAYS */
+				DOOM_FALLTHROUGH;
 			case fastCrushAndRaise:
 				ceiling->direction = 1;		/* Go up now */
 				break;
 			case lowerAndCrush:
 			case lowerToFloor:
 				RemoveActiveCeiling(ceiling);		/* Remove it */
+				break;
+			default:
+				break;
 			}
 		} else if (res == crushed) {		/* Is it crushing something? */
 			switch(ceiling->type) {
 			case crushAndRaise:
 			case lowerAndCrush:
 				ceiling->speed = (CEILSPEED/8);	/* Slow down for more fun! */
+				break;
+			default:
+				break;
 			}
 		}
 	}
@@ -167,6 +177,9 @@ Boolean EV_DoCeiling (line_t *line, ceiling_e  type)
 	case fastCrushAndRaise:
 	case crushAndRaise:
 		ActivateInStasisCeiling(line->tag);
+		break;
+	default:
+		break;
 	}
 
 	while ((secnum = P_FindSectorFromLineTag(line,secnum)) != -1) {
@@ -195,6 +208,7 @@ Boolean EV_DoCeiling (line_t *line, ceiling_e  type)
 		case crushAndRaise:
 			ceiling->crush = TRUE;
 			ceiling->topheight = sec->ceilingheight;	/* Floor and ceiling */
+			DOOM_FALLTHROUGH;
 		case lowerAndCrush:
 		case lowerToFloor:
 			ceiling->bottomheight = sec->floorheight;	/* To the floor! */

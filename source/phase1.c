@@ -516,7 +516,7 @@ static Word CheckBBox(Fixed *bspcoord)
 			BoxPtr+=4;
 		}
 	}
-	if (BoxPtr[0]==-1) {		/* Center node? */
+	if (BoxPtr[0]==(Word)-1) {		/* Center node? */
 		return TRUE;	/* I am in the center of the box, process it!! */
 	}
 	

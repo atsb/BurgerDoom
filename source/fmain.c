@@ -207,7 +207,7 @@ Word F_Ticker(void)
 		return ga_nothing;		/* Not time to change state yet */
 	}
 
-	if (CastState->Time == -1 || !CastState->nextstate) {
+	if (CastState->Time == (Word)-1 || !CastState->nextstate) {
 		/* switch from deathstate to next monster */
 		++CastNum;
 		if (CastNum>=CASTCOUNT) {
@@ -291,7 +291,7 @@ stopattack:
 	}
 
 	CastTics = CastState->Time;		/* Get the next time */
-	if (CastTics == -1) {
+	if (CastTics == (Word)-1) {
 		CastTics = (TICKSPERSEC/4);		/* 1 second timer */
 	}
 	return ga_nothing;		/* finale never exits */

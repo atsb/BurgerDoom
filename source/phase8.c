@@ -221,13 +221,13 @@ void DrawVisSprite(vissprite_t *vis)
 		
 		/* determine if the drawseg obscures the sprite */
 
-		if (ds->LeftX > x2 || ds->RightX < x1 ||
-			ds->LargeScale <= scalefrac ||
+		if (ds->LeftX > (Word)x2 || ds->RightX < (Word)x1 ||
+			(Word)ds->LargeScale <= scalefrac ||
 			!(ds->WallActions&(AC_TOPSIL|AC_BOTTOMSIL|AC_SOLIDSIL)) ) {
 			continue;			// doesn't cover sprite
 		}
 
-		if (ds->SmallScale<=scalefrac) {	/* In range of the wall? */
+		if ((Word)ds->SmallScale<=scalefrac) {	/* In range of the wall? */
 			if (SegBehindPoint(ds,vis->thing->x,vis->thing->y)) {
 				continue;			/* Wall seg is behind sprite */
 			}
@@ -240,8 +240,8 @@ void DrawVisSprite(vissprite_t *vis)
 				spropening[x] = opening;		/* Init the clip table */
 			} while (++x<=x2);
 		}
-		r1 = ds->LeftX < x1 ? x1 : ds->LeftX;		/* Get the clip bounds */
-		r2 = ds->RightX > x2 ? x2 : ds->RightX;
+		r1 = ds->LeftX < (Word)x1 ? x1 : (int)ds->LeftX;		/* Get the clip bounds */
+		r2 = ds->RightX > (Word)x2 ? x2 : (int)ds->RightX;
 
 /* clip this piece of the sprite */
 
@@ -277,7 +277,7 @@ void DrawVisSprite(vissprite_t *vis)
 				top = spropening[x];
 				bottom = top&0xff;
 				top >>= 8;
-				if (bottom == ScreenHeight) {
+				if ((Word)bottom == ScreenHeight) {
 					bottom = bottomsil[x];
 				}
 				if (!top) {
@@ -308,7 +308,7 @@ void DrawVisSprite(vissprite_t *vis)
 	x = x1;
 	do {
 		top = spropening[x];
-		if (top!=ScreenHeight) {		/* Clipped? */
+		if ((Word)top!=ScreenHeight) {		/* Clipped? */
 			bottom = top&0xff;
 			top >>=8;
 			if (r1<top || r2>=bottom) {	/* Needs manual clipping! */
@@ -318,7 +318,7 @@ void DrawVisSprite(vissprite_t *vis)
 				}
 				do {
 					top = spropening[x];
-					if (top!=(ScreenHeight<<8)) {
+					if ((Word)top!=(ScreenHeight<<8)) {
 						bottom = top&0xff;
 						top >>=8;
 						if (r1<bottom && r2>=top) {	/* Is it even visible? */

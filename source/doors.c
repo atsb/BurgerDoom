@@ -45,6 +45,9 @@ static void T_VerticalDoor(vldoor_t *door)
 			case close30ThenOpen:
 				door->direction = 1;
 				S_StartSound(&door->sector->SoundX,sfx_doropn);
+				break;
+			default:
+				break;
 			}
 		}
 		break;
@@ -73,6 +76,9 @@ static void T_VerticalDoor(vldoor_t *door)
 			case close30ThenOpen:
 				door->direction = 0;		/* Waiting */
 				door->topcountdown = (TICKSPERSEC*30);
+				break;
+			default:
+				break;
 			}
 		} else if (res == crushed) {
 			door->direction = 1;		/* Move back up */
@@ -92,6 +98,9 @@ static void T_VerticalDoor(vldoor_t *door)
 			case open:
 				door->sector->specialdata = 0;
 				RemoveThinker(door);  /* unlink and free */
+				break;
+			default:
+				break;
 			}
 		}
 	}
@@ -147,6 +156,9 @@ Boolean EV_DoDoor(line_t *line,vldoor_e type)
 			if (door->topheight != sec->ceilingheight) {
 				S_StartSound(&door->sector->SoundX,sfx_doropn);
 			}
+			break;
+		default:
+			break;
 		}
 	}
 	return rtn;

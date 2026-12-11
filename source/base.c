@@ -343,10 +343,10 @@ static Word PB_CheckPosition(mobj_t *mo)
 	if (yl<0) {
 		yl = 0;
 	}
-	if (xh>=BlockMapWidth) {
+	if ((Word)xh>=BlockMapWidth) {
 		xh = BlockMapWidth-1;
 	}
-	if (yh>=BlockMapHeight) {
+	if ((Word)yh>=BlockMapHeight) {
 		yh = BlockMapHeight-1;
 	}
 
@@ -447,7 +447,7 @@ static Word P_XYMovement (mobj_t *mo)
 
 			if (mo->flags & MF_MISSILE) {	// explode a missile
 				if (ceilingline && ceilingline->backsector &&
-					ceilingline->backsector->CeilingPic==-1) {	// hack to prevent missiles exploding against the sky
+					ceilingline->backsector->CeilingPic==(Word)-1) {	// hack to prevent missiles exploding against the sky
 					P_RemoveMobj(mo);
 					return TRUE;
 				}
@@ -511,7 +511,7 @@ static void P_MobjThinker(mobj_t *mobj)
 	Time = ElapsedTime;
 	SightFlag = TRUE;
 	do {
-		if (mobj->tics == -1) {		/* Never time out? */
+		if (mobj->tics == (Word)-1) {		/* Never time out? */
 			return;
 		}
 		if (mobj->tics>Time) {

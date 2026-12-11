@@ -83,6 +83,7 @@ static Byte SongLookup[] = {
 	
 void S_StartSong(Word music_id,Boolean looping)
 {
+	(void)looping;
 	PlaySong(SongLookup[music_id]);
 }
 

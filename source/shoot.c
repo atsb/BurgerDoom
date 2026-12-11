@@ -377,9 +377,7 @@ Fixed PA_SightCrossLine (line_t *line)
 =================
 */
 
-static struct {
- vertex_t tv1,tv2;
-} thingline;
+static line_t thingline;
 
 Boolean PA_CrossSubsector (subsector_t *sub)
 {
@@ -400,20 +398,20 @@ Boolean PA_CrossSubsector (subsector_t *sub)
 		// check a corner to corner crossection for hit
 
 		if (shootdivpositive) {
-			thingline.tv1.x = thing->x - thing->radius;
-			thingline.tv1.y = thing->y + thing->radius;
+			thingline.v1.x = thing->x - thing->radius;
+			thingline.v1.y = thing->y + thing->radius;
 
-			thingline.tv2.x = thing->x + thing->radius;
-			thingline.tv2.y = thing->y - thing->radius;
+			thingline.v2.x = thing->x + thing->radius;
+			thingline.v2.y = thing->y - thing->radius;
 		} else {
-			thingline.tv1.x = thing->x - thing->radius;
-			thingline.tv1.y = thing->y - thing->radius;
+			thingline.v1.x = thing->x - thing->radius;
+			thingline.v1.y = thing->y - thing->radius;
 
-			thingline.tv2.x = thing->x + thing->radius;
-			thingline.tv2.y = thing->y + thing->radius;
+			thingline.v2.x = thing->x + thing->radius;
+			thingline.v2.y = thing->y + thing->radius;
 		}
 
-		frac = PA_SightCrossLine ((line_t *)&thingline);
+		frac = PA_SightCrossLine (&thingline);
 
 		if (frac < 0 || frac > FRACUNIT) {
 			continue;

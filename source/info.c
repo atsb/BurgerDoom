@@ -496,7 +496,7 @@ mobjinfo_t mobjinfo[NUMMOBJTYPES] = {
 &states[S_PLAY],		/* Spawn */
 &states[S_PLAY_RUN1],	/* See */
 &states[S_PLAY_PAIN],	/* Pain */
-S_NULL,		/* Melee */
+NULL,		/* Melee */
 &states[S_PLAY_ATK1],	/* Missile */
 &states[S_PLAY_DIE1],	/* Death */
 &states[S_PLAY_XDIE1],	/* Gross death */
@@ -521,7 +521,7 @@ sfx_None
 &states[S_POSS_STND],		/* Spawn */
 &states[S_POSS_RUN1],	/* See */
 &states[S_POSS_PAIN],	/* Pain */
-S_NULL,		/* Melee */
+NULL,		/* Melee */
 &states[S_POSS_ATK1],	/* Missile */
 &states[S_POSS_DIE1],	/* Death */
 &states[S_POSS_XDIE1],	/* Gross death */
@@ -546,7 +546,7 @@ sfx_posact
 &states[S_SPOS_STND],		/* Spawn */
 &states[S_SPOS_RUN1],	/* See */
 &states[S_SPOS_PAIN],	/* Pain */
-S_NULL,		/* Melee */
+NULL,		/* Melee */
 &states[S_SPOS_ATK1],	/* Missile */
 &states[S_SPOS_DIE1],	/* Death */
 &states[S_SPOS_XDIE1],	/* Gross death */
@@ -597,9 +597,9 @@ sfx_bgact
 &states[S_SARG_RUN1],	/* See */
 &states[S_SARG_PAIN],	/* Pain */
 &states[S_SARG_ATK1],		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* Missile */
 &states[S_SARG_DIE1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 30*FRACUNIT,	/* Radius */
 56*FRACUNIT,	/* Height */
 3002,			/* Spawn number */
@@ -622,9 +622,9 @@ sfx_dmact
 &states[S_SARG_RUN1],	/* See */
 &states[S_SARG_PAIN],	/* Pain */
 &states[S_SARG_ATK1],		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* Missile */
 &states[S_SARG_DIE1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 30*FRACUNIT,	/* Radius */
 56*FRACUNIT,	/* Height */
 58,			/* Spawn number */
@@ -646,10 +646,10 @@ sfx_dmact
 &states[S_HEAD_STND],		/* Spawn */
 &states[S_HEAD_RUN1],	/* See */
 &states[S_HEAD_PAIN],	/* Pain */
-S_NULL,		/* Melee */
+NULL,		/* Melee */
 &states[S_HEAD_ATK1],	/* Missile */
 &states[S_HEAD_DIE1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 31*FRACUNIT,	/* Radius */
 56*FRACUNIT,	/* Height */
 3005,			/* Spawn number */
@@ -674,7 +674,7 @@ sfx_dmact
 &states[S_BOSS_ATK1],		/* Melee */
 &states[S_BOSS_ATK1],	/* Missile */
 &states[S_BOSS_DIE1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 24*FRACUNIT,	/* Radius */
 64*FRACUNIT,	/* Height */
 3003,			/* Spawn number */
@@ -696,10 +696,10 @@ sfx_dmact
 &states[S_SKULL_STND],		/* Spawn */
 &states[S_SKULL_RUN1],	/* See */
 &states[S_SKULL_PAIN],	/* Pain */
-S_NULL,		/* Melee */
+NULL,		/* Melee */
 &states[S_SKULL_ATK1],	/* Missile */
 &states[S_SKULL_DIE1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 56*FRACUNIT,	/* Height */
 3006,			/* Spawn number */
@@ -719,12 +719,12 @@ sfx_dmact
 
 {		// MT_BARREL
 &states[S_BAR1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_BEXP],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 10*FRACUNIT,	/* Radius */
 42*FRACUNIT,	/* Height */
 2035,			/* Spawn number */
@@ -744,12 +744,12 @@ sfx_None
 
 {		// MT_TROOPSHOT
 &states[S_TBALL1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_TBALLX1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 6*FRACUNIT,	/* Radius */
 8*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -769,12 +769,12 @@ sfx_None
 
 {		// MT_HEADSHOT
 &states[S_RBALL1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_RBALLX1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 6*FRACUNIT,	/* Radius */
 8*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -794,12 +794,12 @@ sfx_None
 
 {		// MT_BRUISERSHOT
 &states[S_BRBALL1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_BRBALLX1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 6*FRACUNIT,	/* Radius */
 8*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -819,12 +819,12 @@ sfx_None
 
 {		// MT_ROCKET
 &states[S_ROCKET],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_EXPLODE1],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 11*FRACUNIT,	/* Radius */
 8*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -844,12 +844,12 @@ sfx_None
 
 {		// MT_PLASMA
 &states[S_PLASBALL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_PLASEXP],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 13*FRACUNIT,	/* Radius */
 8*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -869,12 +869,12 @@ sfx_None
 
 {		// MT_BFG
 &states[S_BFGSHOT],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
 &states[S_BFGLAND],	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* Gross death */
 13*FRACUNIT,	/* Radius */
 8*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -894,12 +894,12 @@ sfx_None
 
 {		// MT_PUFF
 &states[S_PUFF1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -919,12 +919,12 @@ sfx_None
 
 {		// MT_BLOOD
 &states[S_BLOOD1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -944,12 +944,12 @@ sfx_None
 
 {		// MT_TFOG
 &states[S_TFOG],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -969,12 +969,12 @@ sfx_None
 
 {		// MT_IFOG
 &states[S_IFOG],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -993,13 +993,13 @@ sfx_None
 },
 
 {		// MT_TELEPORTMAN
-S_NULL,		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,		/* Spawn */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 14,			/* Spawn number */
@@ -1019,12 +1019,12 @@ sfx_None
 
 {		// MT_EXTRABFG
 &states[S_BFGEXP],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 -1,			/* Spawn number */
@@ -1044,12 +1044,12 @@ sfx_None
 
 {		// MT_MISC0
 &states[S_ARM1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2018,			/* Spawn number */
@@ -1069,12 +1069,12 @@ sfx_None
 
 {		// MT_MISC1
 &states[S_ARM2],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2019,			/* Spawn number */
@@ -1094,12 +1094,12 @@ sfx_None
 
 {		// MT_MISC2
 &states[S_BON1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2014,			/* Spawn number */
@@ -1119,12 +1119,12 @@ sfx_None
 
 {		// MT_MISC3
 &states[S_BON2],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2015,			/* Spawn number */
@@ -1144,12 +1144,12 @@ sfx_None
 
 {		// MT_MISC4
 &states[S_BKEY],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 5,			/* Spawn number */
@@ -1169,12 +1169,12 @@ sfx_None
 
 {		// MT_MISC5
 &states[S_RKEY],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 13,			/* Spawn number */
@@ -1194,12 +1194,12 @@ sfx_None
 
 {		// MT_MISC6
 &states[S_YKEY],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 6,			/* Spawn number */
@@ -1219,12 +1219,12 @@ sfx_None
 
 {		// MT_MISC7
 &states[S_YSKULL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 39,			/* Spawn number */
@@ -1244,12 +1244,12 @@ sfx_None
 
 {		// MT_MISC8
 &states[S_RSKULL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 38,			/* Spawn number */
@@ -1269,12 +1269,12 @@ sfx_None
 
 {		// MT_MISC9
 &states[S_BSKULL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 40,			/* Spawn number */
@@ -1294,12 +1294,12 @@ sfx_None
 
 {		/* Stimpack */
 &states[S_STIM],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2011,			/* Spawn number */
@@ -1319,12 +1319,12 @@ sfx_None
 
 {		// MT_MISC11
 &states[S_MEDI],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2012,			/* Spawn number */
@@ -1344,12 +1344,12 @@ sfx_None
 
 {		// MT_MISC12
 &states[S_SOUL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2013,			/* Spawn number */
@@ -1369,12 +1369,12 @@ sfx_None
 
 {		// MT_INVULNERABILITY
 &states[S_PINV],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2022,			/* Spawn number */
@@ -1394,12 +1394,12 @@ sfx_None
 
 {		// MT_MISC13
 &states[S_PSTR],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2023,			/* Spawn number */
@@ -1419,12 +1419,12 @@ sfx_None
 
 {		// MT_INVISIBILITY
 &states[S_PINS],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2024,			/* Spawn number */
@@ -1444,12 +1444,12 @@ sfx_None
 
 {		// MT_MISC14
 &states[S_SUIT],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2025,			/* Spawn number */
@@ -1469,12 +1469,12 @@ sfx_None
 
 {		// MT_MISC15
 &states[S_PMAP],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2026,			/* Spawn number */
@@ -1494,12 +1494,12 @@ sfx_None
 
 {		// MT_MISC16
 &states[S_PVIS],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2045,			/* Spawn number */
@@ -1519,12 +1519,12 @@ sfx_None
 
 {		// MT_CLIP
 &states[S_CLIP],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2007,			/* Spawn number */
@@ -1544,12 +1544,12 @@ sfx_None
 
 {		// MT_MISC17
 &states[S_AMMO],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2048,			/* Spawn number */
@@ -1569,12 +1569,12 @@ sfx_None
 
 {		// MT_MISC18
 &states[S_ROCK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2010,			/* Spawn number */
@@ -1594,12 +1594,12 @@ sfx_None
 
 {		// MT_MISC19
 &states[S_BROK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2046,			/* Spawn number */
@@ -1619,12 +1619,12 @@ sfx_None
 
 {		// MT_MISC20
 &states[S_CELL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2047,			/* Spawn number */
@@ -1644,12 +1644,12 @@ sfx_None
 
 {		// MT_MISC21
 &states[S_CELP],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 17,			/* Spawn number */
@@ -1669,12 +1669,12 @@ sfx_None
 
 {		// MT_MISC22
 &states[S_SHEL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2008,			/* Spawn number */
@@ -1694,12 +1694,12 @@ sfx_None
 
 {		// MT_MISC23
 &states[S_SBOX],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2049,			/* Spawn number */
@@ -1719,12 +1719,12 @@ sfx_None
 
 {		// MT_MISC24
 &states[S_BPAK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 8,			/* Spawn number */
@@ -1744,12 +1744,12 @@ sfx_None
 
 {		// MT_MISC25
 &states[S_BFUG],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2006,			/* Spawn number */
@@ -1769,12 +1769,12 @@ sfx_None
 
 {		// MT_CHAINGUN
 &states[S_MGUN],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2002,			/* Spawn number */
@@ -1794,12 +1794,12 @@ sfx_None
 
 {		// MT_MISC26
 &states[S_CSAW],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2005,			/* Spawn number */
@@ -1819,12 +1819,12 @@ sfx_None
 
 {		// MT_MISC27
 &states[S_LAUN],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2003,			/* Spawn number */
@@ -1844,12 +1844,12 @@ sfx_None
 
 {		// MT_MISC28
 &states[S_PLAS],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2004,			/* Spawn number */
@@ -1869,12 +1869,12 @@ sfx_None
 
 {		// MT_SHOTGUN
 &states[S_SHOT],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2001,			/* Spawn number */
@@ -1894,12 +1894,12 @@ sfx_None
 
 {		// MT_MISC29
 &states[S_COLU],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 2028,			/* Spawn number */
@@ -1919,12 +1919,12 @@ sfx_None
 
 {		// MT_MISC30
 &states[S_SHRTGRNCOL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 31,			/* Spawn number */
@@ -1944,12 +1944,12 @@ sfx_None
 
 {		// MT_MISC31
 &states[S_SHRTREDCOL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 33,			/* Spawn number */
@@ -1969,12 +1969,12 @@ sfx_None
 
 {		// MT_MISC32
 &states[S_FLOATSKULL],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 42,			/* Spawn number */
@@ -1994,12 +1994,12 @@ sfx_None
 
 {		// MT_MISC33
 &states[S_TORCHTREE],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 43,			/* Spawn number */
@@ -2019,12 +2019,12 @@ sfx_None
 
 {		// MT_MISC34
 &states[S_BTORCHSHRT],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 55,			/* Spawn number */
@@ -2044,12 +2044,12 @@ sfx_None
 
 {		// MT_MISC35
 &states[S_GTORCHSHRT],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 56,			/* Spawn number */
@@ -2069,12 +2069,12 @@ sfx_None
 
 {		// MT_MISC36
 &states[S_RTORCHSHRT],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 57,			/* Spawn number */
@@ -2094,12 +2094,12 @@ sfx_None
 
 {		// MT_MISC37
 &states[S_STALAGTITE],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 47,			/* Spawn number */
@@ -2119,12 +2119,12 @@ sfx_None
 
 {		// MT_MISC38
 &states[S_TECHPILLAR],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 48,			/* Spawn number */
@@ -2144,12 +2144,12 @@ sfx_None
 
 {		// MT_MISC39
 &states[S_CANDLESTIK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 34,			/* Spawn number */
@@ -2169,12 +2169,12 @@ sfx_None
 
 {		// MT_MISC40
 &states[S_CANDELABRA],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 35,			/* Spawn number */
@@ -2194,12 +2194,12 @@ sfx_None
 
 {		// MT_MISC41
 &states[S_MEAT5],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 52*FRACUNIT,	/* Height */
 53,			/* Spawn number */
@@ -2219,12 +2219,12 @@ sfx_None
 
 {		// MT_MISC42
 &states[S_MEAT5],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 52*FRACUNIT,	/* Height */
 62,			/* Spawn number */
@@ -2244,12 +2244,12 @@ sfx_None
 
 {		// MT_DEADCACODEMON
 &states[S_HEAD_DIE6],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 22,			/* Spawn number */
@@ -2269,12 +2269,12 @@ sfx_None
 
 {		// MT_MISC44
 &states[S_POSS_DIE5],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 18,			/* Spawn number */
@@ -2294,12 +2294,12 @@ sfx_None
 
 {		// MT_MISC45
 &states[S_SARG_DIE6],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 21,			/* Spawn number */
@@ -2319,12 +2319,12 @@ sfx_None
 
 {		// MT_DEADIMP
 &states[S_TROO_DIE5],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 20,			/* Spawn number */
@@ -2344,12 +2344,12 @@ sfx_None
 
 {		// MT_DEADSHOTGUY
 &states[S_SPOS_DIE5],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 19,			/* Spawn number */
@@ -2369,12 +2369,12 @@ sfx_None
 
 {		// MT_GROSSPLAYER1
 &states[S_PLAY_XDIE9],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 10,			/* Spawn number */
@@ -2394,12 +2394,12 @@ sfx_None
 
 {		// MT_GROSSPLAYER2
 &states[S_PLAY_XDIE9],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 12,			/* Spawn number */
@@ -2419,12 +2419,12 @@ sfx_None
 
 {		// MT_FIVESKULLS
 &states[S_HEADSONSTICK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 28,			/* Spawn number */
@@ -2444,12 +2444,12 @@ sfx_None
 
 {		// MT_GIBS
 &states[S_GIBS],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 20*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 24,			/* Spawn number */
@@ -2469,12 +2469,12 @@ sfx_None
 
 {		// MT_SKULLONPOLE
 &states[S_HEADONASTICK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 27,			/* Spawn number */
@@ -2494,12 +2494,12 @@ sfx_None
 
 {		// MT_IMPALEDHUMAN
 &states[S_DEADSTICK],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 25,			/* Spawn number */
@@ -2519,12 +2519,12 @@ sfx_None
 
 {		// MT_BURNINGBARREL
 &states[S_BBAR1],		/* Spawn */
-S_NULL,	/* See */
-S_NULL,	/* Pain */
-S_NULL,		/* Melee */
-S_NULL,	/* Missile */
-S_NULL,	/* Death */
-S_NULL,	/* Gross death */
+NULL,	/* See */
+NULL,	/* Pain */
+NULL,		/* Melee */
+NULL,	/* Missile */
+NULL,	/* Death */
+NULL,	/* Gross death */
 16*FRACUNIT,	/* Radius */
 16*FRACUNIT,	/* Height */
 70,			/* Spawn number */

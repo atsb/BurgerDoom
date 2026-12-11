@@ -157,9 +157,9 @@ Fixed P_CompletableFrac(Fixed dx,Fixed dy)
 		xl = 0;
 	if (yl<0)
 		yl = 0;
-	if (xh>=BlockMapWidth)
+	if ((Word)xh>=BlockMapWidth)
 		xh = BlockMapWidth-1;
-	if (yh>=BlockMapHeight)
+	if ((Word)yh>=BlockMapHeight)
 		yh = BlockMapHeight-1;
 
 	for (bx=xl ; bx<=xh ; bx++)
@@ -440,9 +440,9 @@ void SL_CheckSpecialLines (int x1, int y1, int x2, int y2)
 		bxl = 0;
 	if (byl<0)
 		byl = 0;
-	if (bxh>=BlockMapWidth)
+	if ((Word)bxh>=BlockMapWidth)
 		bxh = BlockMapWidth-1;
-	if (byh>=BlockMapHeight)
+	if ((Word)byh>=BlockMapHeight)
 		byh = BlockMapHeight-1;
 
 	specialline = 0;

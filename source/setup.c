@@ -4,11 +4,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-static uint16_t D3DO_ReadBE16(const Byte *p)
-{
-    return (uint16_t)(((uint16_t)p[0] << 8) | p[1]);
-}
-
 static uint32_t D3DO_ReadBE32(const Byte *p)
 {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
@@ -627,7 +622,7 @@ static void GroupLines(void)
 
 		block = (bbox[BOXTOP]-BlockMapOrgY+MAXRADIUS)>>MAPBLOCKSHIFT;
 		++block;
-		block = (block > (int)BlockMapHeight) ? BlockMapHeight : block;
+		block = (block > (int)BlockMapHeight) ? (Fixed)BlockMapHeight : block;
 		sector->blockbox[BOXTOP]=block;		/* Save the topmost point */
 
 		block = (bbox[BOXBOTTOM]-BlockMapOrgY-MAXRADIUS)>>MAPBLOCKSHIFT;
@@ -636,7 +631,7 @@ static void GroupLines(void)
 
 		block = (bbox[BOXRIGHT]-BlockMapOrgX+MAXRADIUS)>>MAPBLOCKSHIFT;
 		++block;
-		block = (block > (int)BlockMapWidth) ? BlockMapWidth : block;
+		block = (block > (int)BlockMapWidth) ? (Fixed)BlockMapWidth : block;
 		sector->blockbox[BOXRIGHT]=block;	/* Save the rightmost point */
 
 		block = (bbox[BOXLEFT]-BlockMapOrgX-MAXRADIUS)>>MAPBLOCKSHIFT;

@@ -243,7 +243,7 @@ int P_FindSectorFromLineTag(line_t	*line,int start)
 	sector_t *sec;
 
 	++start;
-	if (start<numsectors) {	/* Valid? */
+	if ((Word)start<numsectors) {	/* Valid? */
 	    tag = line->tag;	/* Cache the tag */
 		sec = &sectors[start];	/* Get the sector pointer */
 		do {
@@ -251,7 +251,7 @@ int P_FindSectorFromLineTag(line_t	*line,int start)
 				return start;		/* Return the index */
 			}
 			++sec;		/* Next pointer */
-		} while (++start<numsectors);	/* Keep counting */
+		} while ((Word)(++start)<numsectors);	/* Keep counting */
 	}
 	return -1;		/* No good... */
 }

@@ -5,10 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-static uint16_t be16(const uint8_t *bytes){
-    return (uint16_t)(((uint16_t)bytes[0] << 8) | bytes[1]);
-}
-
 static uint32_t be32(const uint8_t *bytes){
     return ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) |
            ((uint32_t)bytes[2] << 8) | bytes[3];
@@ -37,18 +33,6 @@ static uint32_t read_bits(BitReader *reader,unsigned bitCount,int *success){
 
 static void align64(BitReader *reader){
     reader->bitPos = (reader->bitPos + 63u) & ~63u;
-}
-
-static uint8_t ccb_bpp(const uint8_t *ccbData){
-    switch(be32(ccbData + 52u) & 7u){
-        case 1: return 1;
-        case 2: return 2;
-        case 3: return 4;
-        case 4: return 6;
-        case 5: return 8;
-        case 6: return 16;
-        default: return 0;
-    }
 }
 
 static uint16_t ccb_width(const uint8_t *ccbData){

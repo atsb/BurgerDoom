@@ -9,7 +9,13 @@
 	
 **********************************/
 
-static sector_t emptysector = { 0,0,-2,-2,-2 };	/* -2 floorpic, ceilingpic, light */
+static sector_t emptysector = {
+	.floorheight = 0,
+	.ceilingheight = 0,
+	.FloorPic = (Word)-2,
+	.CeilingPic = (Word)-2,
+	.lightlevel = (Word)-2
+};	/* -2 floorpic, ceilingpic, light */
 
 /**********************************
 
@@ -192,14 +198,14 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 		actionbits = (AC_ADDFLOOR|AC_NEWFLOOR);	/* Create floor */
 	}
 
-	if ((f_ceilingpic != -1 || b_ceilingpic != -1) &&		/* Normal ceiling? */
-		(f_ceilingheight > 0 || f_ceilingpic == -1) &&	/* Camera below ceiling? Sky ceiling? */
+	if ((f_ceilingpic != (Word)-1 || b_ceilingpic != (Word)-1) &&		/* Normal ceiling? */
+		(f_ceilingheight > 0 || f_ceilingpic == (Word)-1) &&	/* Camera below ceiling? Sky ceiling? */
 		(f_ceilingpic != b_ceilingpic || 	/* New ceiling image? */
 		f_ceilingheight != b_ceilingheight ||	/* Differant ceiling height? */
 		f_lightlevel != b_lightlevel || 		/* Differant ceiling light? */
 		b_ceilingheight == b_floorheight ) ) {	/* Thin dividing line? */
 		CurWallPtr->ceilingheight = CurWallPtr->ceilingnewheight = f_ceilingheight >>FIXEDTOHEIGHT;			
-		if (f_ceilingpic == -1) {
+		if (f_ceilingpic == (Word)-1) {
 			actionbits |= AC_ADDSKY|AC_NEWCEILING;	/* Add sky to the ceiling */
 		} else {
  			actionbits |= AC_ADDCEILING|AC_NEWCEILING;	/* Add ceiling texture */
@@ -258,7 +264,7 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 		}
 
 
-		if (b_ceilingheight < f_ceilingheight && (f_ceilingpic != -1 || b_ceilingpic != -1)) {	/* Ceiling wall without sky */
+		if (b_ceilingheight < f_ceilingheight && (f_ceilingpic != (Word)-1 || b_ceilingpic != (Word)-1)) {	/* Ceiling wall without sky */
 			int t_texturemid;
 			texture_t *topTex = (SidePtr->toptexture < NumTextures) ?
 				TextureTranslation[SidePtr->toptexture] : 0;
@@ -297,7 +303,7 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 				}
 			}
 			
-			if (f_ceilingpic != -1 || b_ceilingpic != -1) {	/* Only if no sky */
+			if (f_ceilingpic != (Word)-1 || b_ceilingpic != (Word)-1) {	/* Only if no sky */
 				if ( (b_ceilingheight <= 0 && b_ceilingheight < f_ceilingheight) ||
 					(f_ceilingheight > 0 && b_ceilingheight > f_ceilingheight) ) {	/* Top sil? */
 					if (lastopening + width <= &openings[MAXOPENINGS]) {

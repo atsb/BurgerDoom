@@ -202,7 +202,7 @@ static void P_NewChaseDir(mobj_t *actor)
 			Index|=1;
 		}
 		actor->movedir = diags[Index];
-		if (actor->movedir != turnaround && P_TryWalk(actor)) {
+		if (actor->movedir != (Word)turnaround && P_TryWalk(actor)) {
 			return;		/* It's ok! */
 		}
 	}

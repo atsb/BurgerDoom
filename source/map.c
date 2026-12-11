@@ -307,7 +307,7 @@ static Word PIT_RadiusAttack(mobj_t *thing)
 	if (dist < 0) {		/* Within the blast? */
 		dist = 0;		/* Fix the distance */
 	}
-	if (dist < bombdamage) {		/* Within blast range? */
+	if ((Word)dist < bombdamage) {		/* Within blast range? */
 		DamageMObj(thing,bombspot,bombsource,bombdamage-dist);
 	}
 	return TRUE;		/* Continue */
@@ -423,12 +423,12 @@ void LineAttack(mobj_t *t1,angle_t angle,Fixed distance,Fixed slope,Word damage)
 		if (shootline2->special) {		/* Special */
 			P_ShootSpecialLine(t1, shootline2);	/* Open a door or switch? */
 		}
-		if (shootline2->frontsector->CeilingPic==-1) {
+		if (shootline2->frontsector->CeilingPic==(Word)-1) {
 			if (shootz2 > shootline2->frontsector->ceilingheight) {
 				return;		/* don't shoot the sky! */
 			}
 			if	(shootline2->backsector &&
-				shootline2->backsector->CeilingPic==-1) {
+				shootline2->backsector->CeilingPic==(Word)-1) {
 				return;		/* it's a sky hack wall */
 			}
 		}

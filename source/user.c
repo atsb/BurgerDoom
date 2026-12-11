@@ -170,7 +170,7 @@ static void P_PlayerMobjThink (mobj_t *mobj)
 
 /* cycle through states, calling action functions at transitions */
 
-	if (mobj->tics != -1) {
+	if (mobj->tics != (Word)-1) {
 		if (mobj->tics>ElapsedTime) {		/* Time to cycle? */
 			mobj->tics-=ElapsedTime;
 			return;				/* Not time to cycle yet */

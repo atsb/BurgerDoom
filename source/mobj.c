@@ -106,7 +106,7 @@ Word SetMObjState(mobj_t *mobj,state_t *StatePtr)
 	mobj->tics = StatePtr->Time;		/* Reset the tic count */
 
 	if (StatePtr->action) {	/* Call action functions when the state is set */
-		StatePtr->action(mobj);		/* Call the procedure */
+		((void (*)(mobj_t *))(void (*)(void))StatePtr->action)(mobj);		/* Call the procedure */
 	}
 	return TRUE;
 }
@@ -310,7 +310,7 @@ void SpawnMapThing(mapthing_t *mthing)
 			} 
 			mobj = SpawnMObj(mthing->x,mthing->y,z,InfoPtr);	/* Create the object */
 			if (mobj->tics) {		/* Randomize the initial tic count */
-				if (mobj->tics!=-1) {
+				if (mobj->tics!=(Word)-1) {
 					mobj->tics = GetRandom(mobj->tics)+1;
 				}
 			}

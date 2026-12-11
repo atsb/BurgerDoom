@@ -143,7 +143,7 @@ void RunThinkers (void)
 		if (currentthinker->function) {		/* Is the function ptr ok? */
 			/* Call the think logic */
 			/* Note : It may be a call to a think remove routine! */
-			currentthinker->function(currentthinker+1);
+			((void (*)(void *))(void (*)(void))currentthinker->function)(currentthinker+1);
 		}
 		currentthinker = NextThinker;	/* Go to the next entry */
 	}

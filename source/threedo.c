@@ -1449,7 +1449,12 @@ static uint16_t D3DO_ApplyPIXC(uint16_t color, uint32_t pixc)
             resultBlue += (int)alphaValue;
         }
 
-        if (resultRed > 31)resultRed = 31; if (resultGreen > 31)resultGreen = 31; if (resultBlue > 31)resultBlue = 31;
+        if (resultRed > 31)
+            resultRed = 31;
+        if (resultGreen > 31)
+            resultGreen = 31;
+        if (resultBlue > 31)
+            resultBlue = 31;
         return (uint16_t)(0x8000u | (resultRed << 10) | (resultGreen << 5) | resultBlue);
     }
 }
@@ -1751,7 +1756,6 @@ static void D3DO_FillQuad(int x0, int y0, int x1, int y1,
 {
     int minY = y0, maxY = y0;
     int ys[4] = { y1,y2,y3 };
-    int xs[4] = { x0,x1,x2,x3 };
     int i;
 
     for (i = 0;i < 3;++i) {
@@ -1763,7 +1767,7 @@ static void D3DO_FillQuad(int x0, int y0, int x1, int y1,
 
     for (i = minY;i <= maxY;++i) {
         double scan = (double)i + 0.5;
-        double left[4], right[4];
+        double left[4];
         int hits = 0, j;
         int px[4] = { x0,x1,x2,x3 };
         int py[4] = { y0,y1,y2,y3 };
@@ -1774,14 +1778,18 @@ static void D3DO_FillQuad(int x0, int y0, int x1, int y1,
                 (py[k] <= scan && py[j] > scan)) {
                 double t = (scan - py[j]) / (double)(py[k] - py[j]);
                 double xx = px[j] + (px[k] - px[j]) * t;
-                left[hits] = xx; right[hits] = xx; ++hits;
+                left[hits] = xx;
+                ++hits;
             }
         }
         if (hits >= 2) {
             double a = left[0], bb = left[1];
             int lx = (int)ceil(a < bb ? a : bb);
             int rx = (int)floor(a < bb ? bb : a);
-            if (lx < 0)lx = 0; if (rx >= DOOM3DO_WIDTH)rx = DOOM3DO_WIDTH - 1;
+            if (lx < 0)
+                lx = 0;
+            if (rx >= DOOM3DO_WIDTH)
+                rx = DOOM3DO_WIDTH - 1;
             for (;lx <= rx;++lx) SetPixel16(lx, i, color);
         }
     }
@@ -1926,9 +1934,12 @@ static void D3DO_RasterClippedSpriteCCB(const D3DO_CCBCommand* command)
             if (cX > ((int64_t)maximumX << 16)) maximumX = (int)(cX >> 16);
             if (dX < ((int64_t)minimumX << 16)) minimumX = (int)(dX >> 16);
             if (dX > ((int64_t)maximumX << 16)) maximumX = (int)(dX >> 16);
-            if (bY < ((int64_t)minimumY << 16)) minimumY = (int)(bY >> 16); if (bY > ((int64_t)maximumY << 16)) maximumY = (int)(bY >> 16);
-            if (cY < ((int64_t)minimumY << 16)) minimumY = (int)(cY >> 16); if (cY > ((int64_t)maximumY << 16)) maximumY = (int)(cY >> 16);
-            if (dY < ((int64_t)minimumY << 16)) minimumY = (int)(dY >> 16); if (dY > ((int64_t)maximumY << 16)) maximumY = (int)(dY >> 16);
+            if (bY < ((int64_t)minimumY << 16)) minimumY = (int)(bY >> 16);
+            if (bY > ((int64_t)maximumY << 16)) maximumY = (int)(bY >> 16);
+            if (cY < ((int64_t)minimumY << 16)) minimumY = (int)(cY >> 16);
+            if (cY > ((int64_t)maximumY << 16)) maximumY = (int)(cY >> 16);
+            if (dY < ((int64_t)minimumY << 16)) minimumY = (int)(dY >> 16);
+            if (dY > ((int64_t)maximumY << 16)) maximumY = (int)(dY >> 16);
 
             /* Treat the projected sample as a half-open framebuffer rectangle. */
             if (maximumX < minimumX) maximumX = minimumX;
@@ -3964,9 +3975,9 @@ static int D3DO_CineDecodeNextFrame(D3DO_CineDecoder* decoder)
 
 static int D3DO_StartupAssetPath(const char* filename, char* path, size_t pathSize)
 {
-    char basePath[PATH_MAX];
     const char* exePath;
     FILE* file;
+    int written;
 
     char relative[64];
     if (!filename || !path || pathSize == 0u)
@@ -3992,20 +4003,23 @@ static int D3DO_StartupAssetPath(const char* filename, char* path, size_t pathSi
     exePath = SDL_GetBasePath();
     if (!exePath)
         return 0;
-    snprintf(basePath, sizeof(basePath), "%s", exePath);
 
-    snprintf(path, pathSize, "%sstartup/%s", basePath, filename);
-    file = fopen(path, "rb");
-    if (file) {
-        fclose(file);
-        return 1;
+    written = snprintf(path, pathSize, "%sstartup/%s", exePath, filename);
+    if (written > 0 && (size_t)written < pathSize) {
+        file = fopen(path, "rb");
+        if (file) {
+            fclose(file);
+            return 1;
+        }
     }
 
-    snprintf(path, pathSize, "%s%s", basePath, filename);
-    file = fopen(path, "rb");
-    if (file) {
-        fclose(file);
-        return 1;
+    written = snprintf(path, pathSize, "%s%s", exePath, filename);
+    if (written > 0 && (size_t)written < pathSize) {
+        file = fopen(path, "rb");
+        if (file) {
+            fclose(file);
+            return 1;
+        }
     }
 
     return 0;
@@ -4867,8 +4881,8 @@ static int PresentFramebuffer(const uint16_t* buffer)
         return 0;
     if (!SDL_RenderClear(gRenderer))
         return 0;
-        if (!SDL_RenderTexture(gRenderer, gTexture, NULL, NULL))
-            return 0;
+    if (!SDL_RenderTexture(gRenderer, gTexture, NULL, NULL))
+        return 0;
     return SDL_RenderPresent(gRenderer);
 }
 
@@ -5018,7 +5032,6 @@ static void D3DO_WipeDoom(void)
 
 void InitTools(void)
 {
-    int i;
     SDL_AudioSpec spec = { SDL_AUDIO_F32, 2, 48000 };
     memset(gSamples, 0, sizeof(gSamples));
     memset(&gMusicData, 0, sizeof(gMusicData));

@@ -190,6 +190,7 @@ Boolean EV_DoFloor(line_t *line,floor_e floortype)
 			break;
 		case raiseFloorCrush:
 			floor->crush = TRUE;		/* Enable crushing */
+			DOOM_FALLTHROUGH;
 		case raiseFloor:
 			floor->direction = 1;		/* Go up */
 			floor->floordestheight = P_FindLowestCeilingSurrounding(sec);
@@ -204,6 +205,7 @@ Boolean EV_DoFloor(line_t *line,floor_e floortype)
 		case raiseFloor24AndChange:	/* Raise 24 pixels and change texture */
 			sec->FloorPic = line->frontsector->FloorPic;
 			sec->special = line->frontsector->special;
+			DOOM_FALLTHROUGH;
 		case raiseFloor24:			/* Just raise 24 pixels */
 			floor->direction = 1;	/* Go up */
 			floor->floordestheight = floor->sector->floorheight + (24<<FRACBITS);
@@ -257,6 +259,9 @@ Boolean EV_DoFloor(line_t *line,floor_e floortype)
 				}
 				++i;
 			}
+			break;
+		default:
+			break;
 		}
 	}
 	return rtn;

@@ -192,7 +192,7 @@ void InitMathTables(void)
 	do {
 		if (viewangletox[i]==-1) {
 			viewangletox[i] = 0;
-		} else if (viewangletox[i] == ScreenWidth+1) {
+		} else if ((Word)viewangletox[i] == ScreenWidth+1) {
 			viewangletox[i] = ScreenWidth;
 		}
 	} while (++i<FINEANGLES/4);

@@ -80,6 +80,9 @@ static Word GiveAmmo(player_t *player,ammotype_t ammo,Word numofclips)
 				player->pendingweapon = wp_missile;	/* Use rocket launcher */
 			}
 		}
+		break;
+	default:
+		break;
 	}
 	return TRUE;			/* I picked it up! */
 }
@@ -497,7 +500,7 @@ Healthy:
 		break;
 	default:		/* None of the above? */
 		sound = TouchSpecialThing2(toucher,i);	/* Try extra code */
-		if (sound == -1) {	/* No good? */
+		if (sound == (Word)-1) {	/* No good? */
 			return;		/* Exit */
 		}
 	}

@@ -156,7 +156,7 @@ static void SetPlayerSprite(player_t *player,psprnum_t position,state_t *state)
 		}
 		psp->Time = state->Time;	/* Set the time delay, Could be 0... */
 		if (state->action) {		/* Is there an action procedure? */
-			state->action(player,psp);	/* Call the think logic (May call myself) */
+			((void (*)(player_t *, pspdef_t *))(void (*)(void))state->action)(player,psp);	/* Call the think logic (May call myself) */
 			state = psp->StatePtr;		/* Get the new state pointer */
 			if (!state) {		/* No state? */
 				break;
@@ -312,6 +312,7 @@ void A_WeaponReady(player_t *player,pspdef_t *psp)
 
 void A_ReFire(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 
 /* Check for fire (if a weaponchange is pending, let it go through instead) */
 
@@ -377,6 +378,7 @@ void A_Raise(player_t *player,pspdef_t *psp)
 
 void A_GunFlash(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	SetPlayerSprite(player,ps_flash,WeaponFlashStates[player->readyweapon]);
 }
 
@@ -391,6 +393,8 @@ void A_Punch(player_t *player,pspdef_t *psp)
 	angle_t	angle;
 	mobj_t *mo,*target;
 	Word damage;
+
+	(void)psp;
 
 	damage = (GetRandom(7)+1)*3;		/* 1D8 * 3 */
 	if (player->powers[pw_strength]) {	/* Are you a berserker? */
@@ -419,6 +423,8 @@ void A_Saw(player_t *player,pspdef_t *psp)
 	Long testangle;		/* Must be SIGNED 32-bit! */
 	Word damage;
 	mobj_t *mo,*target;
+
+	(void)psp;
 
 	damage = (GetRandom(7)+1)*3;		/* 1D8 * 3 */
 	mo = player->mo;					/* Get the player's object */
@@ -464,6 +470,7 @@ void A_Saw(player_t *player,pspdef_t *psp)
 
 void A_FireMissile(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	--player->ammo[am_misl];	/* Remove a round */
 	SpawnPlayerMissile(player->mo,&mobjinfo[MT_ROCKET]);		/* Create a missile object */
 }
@@ -476,6 +483,7 @@ void A_FireMissile(player_t *player,pspdef_t *psp)
 
 void A_FireBFG(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	player->ammo[am_cell] -= BFGCELLS;
 	SpawnPlayerMissile(player->mo,&mobjinfo[MT_BFG]);
 }
@@ -488,6 +496,7 @@ void A_FireBFG(player_t *player,pspdef_t *psp)
 
 void A_FirePlasma(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	--player->ammo[am_cell];	/* Remove a round */
 	/* I have two flash states, choose one randomly */
 	SetPlayerSprite(player,ps_flash,WeaponFlashStates[player->readyweapon]+GetRandom(1));
@@ -521,6 +530,7 @@ static void GunShot(mobj_t *mo,Boolean accurate)
 
 void A_FirePistol(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	S_StartSound(&player->mo->x,sfx_pistol);		/* Bang!! */
 
 	--player->ammo[am_clip];	/* Remove a round */
@@ -541,6 +551,8 @@ void A_FireShotgun(player_t *player, pspdef_t *psp)
 	Word i;
 	int slope;
 	mobj_t *mo;
+
+	(void)psp;
 
 	mo = player->mo;		/* Get mobj pointer for player */
 	S_StartSound(&mo->x,sfx_shotgn);	/* Bang! */
@@ -567,6 +579,7 @@ void A_FireShotgun(player_t *player, pspdef_t *psp)
 
 void A_CockSgun(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	S_StartSound(&player->mo->x,sfx_sgcock);
 }
 
@@ -604,16 +617,19 @@ void A_FireCGun(player_t *player,pspdef_t *psp)
 
 void A_Light0(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	player->extralight = 0;		/* No extra light */
 }
 
 void A_Light1(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	player->extralight = 1;		/* 1 unit of extra light */
 }
 
 void A_Light2(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	player->extralight = 2;		/* 2 units of extra light */
 }
 
@@ -657,6 +673,7 @@ void A_BFGSpray(mobj_t *mo)
 
 void A_BFGsound(player_t *player,pspdef_t *psp)
 {
+	(void)psp;
 	S_StartSound(&player->mo->x,sfx_bfg);
 }
 
@@ -704,7 +721,7 @@ void MovePSprites(player_t *player)
 	do {
 		Word Remainder;
 		Remainder = ElapsedTime;	/* Get the atomic count */
-		while (psp->Time!=-1) {	/* Never change state? */
+		while (psp->Time!=(Word)-1) {	/* Never change state? */
 			if (psp->Time>Remainder) {	/* Has enough time elapsed? */
 				psp->Time-=Remainder;	/* Remove time and exit */
 				break;

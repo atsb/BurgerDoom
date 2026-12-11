@@ -375,57 +375,6 @@ static void RunCredits (void)
 
 **********************************/
 
-static const char *ExternalDemoName(Word demoname)
-{
-	if (demoname == rDEMO1) {
-		return "rDEMO1";
-	}
-	if (demoname == rDEMO2) {
-		return "rDEMO2";
-	}
-	return NULL;
-}
-
-static int GetExternalDemoPath(Word demoname, char *path, size_t pathSize)
-{
-	const char *name = ExternalDemoName(demoname);
-	const char *base;
-	size_t baseLen;
-
-	if (!name || !path || pathSize == 0) {
-		return 0;
-	}
-
-	base = SDL_GetBasePath();
-	if (!base) {
-		return 0;
-	}
-
-	baseLen = strlen(base);
-	if (baseLen + strlen(name) + 1 > pathSize) {
-		return 0;
-	}
-
-	memcpy(path, base, baseLen);
-	memcpy(path + baseLen, name, strlen(name) + 1);
-	return 1;
-}
-
-static int ExternalDemoExists(const char *path)
-{
-	FILE *fp;
-
-	if (!path) {
-		return 0;
-	}
-	fp = fopen(path, "rb");
-	if (!fp) {
-		return 0;
-	}
-	fclose(fp);
-	return 1;
-}
-
 static void RunDemo(Word demoname)
 {
 	Word *demo;

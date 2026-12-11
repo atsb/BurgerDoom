@@ -113,6 +113,9 @@ static void T_PlatRaise(plat_t *plat)
 			case downWaitUpStay:		/* Shall it stay here forever? */
 			case raiseAndChange:		/* Change the texture and exit? */
 				RemoveActivePlat(plat);	/* Remove it then */
+				break;
+			default:
+				break;
 			}
 		}
 		break;
@@ -137,6 +140,9 @@ static void T_PlatRaise(plat_t *plat)
 				S_StartSound(&plat->sector->SoundX,sfx_pstart);
 			}
 		}
+		break;
+	default:
+		break;
 	}
 }
 

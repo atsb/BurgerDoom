@@ -572,6 +572,10 @@ if(APPLE)
         )
     endif()
 
+    # Join search dirs with '|' so semicolons in the CMake list are never
+    # interpreted by /bin/sh as command separators in the POST_BUILD command.
+    string(JOIN "|" DOOM3DO_MACOS_SEARCH_DIRS_STR ${DOOM3DO_MACOS_SEARCH_DIRS})
+
     # Copy SDL3, WildMidi, transitive non-system deps into Contents/Frameworks,
     # ensure shaders (and optional game data) are in Contents/Resources,
     # fix install_name/@rpath references, and ad-hoc codesign the bundle.
@@ -580,9 +584,10 @@ if(APPLE)
             "-DAPP_BUNDLE=$<TARGET_BUNDLE_DIR:doom3do>"
             "-DSHADERS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/shaders"
             "-DDATA_DIR=${DOOM3DO_MACOS_DATA_DIR}"
-            "-DEXTRA_SEARCH_DIRS=${DOOM3DO_MACOS_SEARCH_DIRS}"
+            "-DEXTRA_SEARCH_DIRS=${DOOM3DO_MACOS_SEARCH_DIRS_STR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/bundle_deps.cmake"
         COMMENT "Bundling macOS Frameworks, Resources, and signing DOOM3DO.app"
+        VERBATIM
     )
 
 endif()

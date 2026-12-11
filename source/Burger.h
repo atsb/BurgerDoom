@@ -48,6 +48,15 @@ _Static_assert(sizeof(Boolean) == 4, "3DO ABI: Boolean must be 32 bits");
 #define TICKSPERSEC 60u
 #endif
 
+#if defined(__has_attribute)
+#if __has_attribute(fallthrough)
+#define DOOM_FALLTHROUGH __attribute__((fallthrough))
+#endif
+#endif
+#ifndef DOOM_FALLTHROUGH
+#define DOOM_FALLTHROUGH ((void)0)
+#endif
+
 /* 3DO controller bit masks. These are the physical bits; DOOM remaps them
  * through PadAttack/PadUse/PadSpeed in O_Init(). */
 /*
