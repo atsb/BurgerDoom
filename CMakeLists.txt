@@ -29,6 +29,15 @@ set(WILDMIDI_ROOT "" CACHE PATH
     "Root directory of the WildMidi installation"
 )
 
+set(DOOM3DO_MACOS_DATA_DIR "" CACHE PATH
+    "Optional directory of 3DO DOOM data (REZFILE, Music, Sounds, etc.) to copy into the macOS .app Contents/Resources"
+)
+
+option(DOOM3DO_BUNDLE_LINUX_DEPS
+    "Bundle SDL3 and WildMidi shared libraries during Linux install/CPack"
+    OFF
+)
+
 # -----------------------------------------------------------------------------
 # SDL3
 # -----------------------------------------------------------------------------
@@ -136,6 +145,7 @@ if(WILDMIDI_ROOT)
             WildMidi
             wildmidi
             LibWildMidi
+            libWildMidi
         PATHS
             "${WILDMIDI_ROOT}/lib"
             "${WILDMIDI_ROOT}/lib64"
@@ -144,6 +154,7 @@ if(WILDMIDI_ROOT)
             "${WILDMIDI_ROOT}/lib/Debug"
             "${WILDMIDI_ROOT}/lib/x64/Release"
             "${WILDMIDI_ROOT}/lib/x64/Debug"
+            "${WILDMIDI_ROOT}/x64"
         NO_DEFAULT_PATH
     )
 
@@ -164,6 +175,7 @@ else()
             WildMidi
             wildmidi
             LibWildMidi
+            libWildMidi
     )
 
 endif()
@@ -246,6 +258,7 @@ if(WIN32)
 
     find_file(WILDMIDI_RUNTIME
         NAMES
+            libWildMidi.dll
             WildMidi.dll
             wildmidi.dll
             LibWildMidi.dll
@@ -258,6 +271,7 @@ if(WIN32)
             "${WILDMIDI_ROOT}/bin/x64/Debug"
             "${WILDMIDI_ROOT}/lib"
             "${WILDMIDI_ROOT}/lib/x64"
+            "${WILDMIDI_ROOT}/x64"
         NO_DEFAULT_PATH
     )
 
@@ -338,9 +352,32 @@ set(DOOM3DO_SOURCE_FILES
 if(APPLE)
 
     # Native macOS application bundle.
+    set(DOOM3DO_MACOS_SHADERS
+        "${CMAKE_CURRENT_SOURCE_DIR}/shaders/doom3do.vert"
+        "${CMAKE_CURRENT_SOURCE_DIR}/shaders/doom3do.frag"
+    )
+    set_source_files_properties(${DOOM3DO_MACOS_SHADERS} PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources/shaders"
+    )
+
+    set(DOOM3DO_MACOS_ICON_FILE "")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/DOOM3DO.icns")
+        set(DOOM3DO_MACOS_ICON_FILE "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/DOOM3DO.icns")
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/DOOM3DO.icns")
+        set(DOOM3DO_MACOS_ICON_FILE "${CMAKE_CURRENT_SOURCE_DIR}/DOOM3DO.icns")
+    endif()
+
+    set(DOOM3DO_MACOS_RESOURCES ${DOOM3DO_MACOS_SHADERS})
+    if(DOOM3DO_MACOS_ICON_FILE)
+        set_source_files_properties("${DOOM3DO_MACOS_ICON_FILE}" PROPERTIES
+            MACOSX_PACKAGE_LOCATION "Resources"
+        )
+        list(APPEND DOOM3DO_MACOS_RESOURCES "${DOOM3DO_MACOS_ICON_FILE}")
+    endif()
 
     add_executable(doom3do MACOSX_BUNDLE
         ${DOOM3DO_SOURCE_FILES}
+        ${DOOM3DO_MACOS_RESOURCES}
     )
 
 elseif(WIN32)
@@ -348,14 +385,21 @@ elseif(WIN32)
     # Native Windows GUI executable.
     #
     # doom3do.rc contains:
-    #   - Application icon
+    #   - Application icon (3DO_32x32.ico)
     #   - File version information
     #   - Product information
     #   - Copyright information
 
+    set(DOOM3DO_WIN32_RESOURCES "")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3DO_32x32.ico")
+        list(APPEND DOOM3DO_WIN32_RESOURCES doom3do.rc)
+    else()
+        message(STATUS "DOOM3DO: 3DO_32x32.ico not found; building Windows executable without doom3do.rc")
+    endif()
+
     add_executable(doom3do WIN32
         ${DOOM3DO_SOURCE_FILES}
-        doom3do.rc
+        ${DOOM3DO_WIN32_RESOURCES}
     )
 
 else()
@@ -435,18 +479,33 @@ if(MSVC)
 endif()
 
 # -----------------------------------------------------------------------------
-# macOS application bundle properties
+# macOS application bundle properties & Frameworks bundling
 # -----------------------------------------------------------------------------
 
 if(APPLE)
+
+    if(CMAKE_OSX_DEPLOYMENT_TARGET)
+        set(DOOM3DO_MACOS_MIN_VERSION "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    else()
+        set(DOOM3DO_MACOS_MIN_VERSION "11.0")
+    endif()
+
+    set(MACOSX_BUNDLE_EXECUTABLE_NAME "DOOM3DO")
+    set(DOOM3DO_MACOS_ICON_NAME "")
+    if(DOOM3DO_MACOS_ICON_FILE)
+        get_filename_component(DOOM3DO_MACOS_ICON_NAME "${DOOM3DO_MACOS_ICON_FILE}" NAME)
+    endif()
 
     set_target_properties(doom3do PROPERTIES
 
         OUTPUT_NAME
             "DOOM3DO"
 
-        MACOSX_BUNDLE_BUNDLE_NAME
+        MACOSX_BUNDLE_EXECUTABLE_NAME
             "DOOM3DO"
+
+        MACOSX_BUNDLE_BUNDLE_NAME
+            "Burger Doom"
 
         MACOSX_BUNDLE_GUI_IDENTIFIER
             "com.doom3do.doom3do"
@@ -457,6 +516,73 @@ if(APPLE)
         MACOSX_BUNDLE_SHORT_VERSION_STRING
             "${PROJECT_VERSION}"
 
+        MACOSX_BUNDLE_ICON_FILE
+            "${DOOM3DO_MACOS_ICON_NAME}"
+
+        MACOSX_BUNDLE_INFO_PLIST
+            "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in"
+
+        MACOSX_RPATH
+            TRUE
+
+        BUILD_RPATH
+            "@executable_path/../Frameworks"
+
+        INSTALL_RPATH
+            "@executable_path/../Frameworks"
+
+        BUILD_WITH_INSTALL_RPATH
+            TRUE
+
+    )
+
+    # Resolve directories where SDL3 and WildMidi binaries live for bundling
+    get_filename_component(DOOM3DO_WILDMIDI_LIB_DIR "${WILDMIDI_LIBRARY}" DIRECTORY)
+    set(DOOM3DO_MACOS_SEARCH_DIRS "${DOOM3DO_WILDMIDI_LIB_DIR}")
+    if(SDL3_ROOT)
+        list(APPEND DOOM3DO_MACOS_SEARCH_DIRS "${SDL3_ROOT}")
+    endif()
+    if(WILDMIDI_ROOT)
+        list(APPEND DOOM3DO_MACOS_SEARCH_DIRS "${WILDMIDI_ROOT}")
+    endif()
+    if(CMAKE_PREFIX_PATH)
+        list(APPEND DOOM3DO_MACOS_SEARCH_DIRS ${CMAKE_PREFIX_PATH})
+    endif()
+
+    # If SDL3::SDL3-shared is a real file/framework target, include its location
+    set(DOOM3DO_SDL3_FILE_DIR_EXPR "")
+    if(TARGET SDL3::SDL3-shared)
+        get_target_property(_sdl3_shared_type SDL3::SDL3-shared TYPE)
+        if(NOT _sdl3_shared_type STREQUAL "INTERFACE_LIBRARY")
+            set(DOOM3DO_SDL3_FILE_DIR_EXPR "$<TARGET_FILE_DIR:SDL3::SDL3-shared>")
+        endif()
+    else()
+        get_target_property(_sdl3_type ${DOOM3DO_SDL3_TARGET} TYPE)
+        if(NOT _sdl3_type STREQUAL "INTERFACE_LIBRARY")
+            set(DOOM3DO_SDL3_FILE_DIR_EXPR "$<TARGET_FILE_DIR:${DOOM3DO_SDL3_TARGET}>")
+        endif()
+    endif()
+
+    if(DOOM3DO_SDL3_FILE_DIR_EXPR)
+        list(APPEND DOOM3DO_MACOS_SEARCH_DIRS
+            "${DOOM3DO_SDL3_FILE_DIR_EXPR}"
+            "${DOOM3DO_SDL3_FILE_DIR_EXPR}/.."
+            "${DOOM3DO_SDL3_FILE_DIR_EXPR}/../.."
+            "${DOOM3DO_SDL3_FILE_DIR_EXPR}/../../.."
+        )
+    endif()
+
+    # Copy SDL3, WildMidi, transitive non-system deps into Contents/Frameworks,
+    # ensure shaders (and optional game data) are in Contents/Resources,
+    # fix install_name/@rpath references, and ad-hoc codesign the bundle.
+    add_custom_command(TARGET doom3do POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            "-DAPP_BUNDLE=$<TARGET_BUNDLE_DIR:doom3do>"
+            "-DSHADERS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+            "-DDATA_DIR=${DOOM3DO_MACOS_DATA_DIR}"
+            "-DEXTRA_SEARCH_DIRS=${DOOM3DO_MACOS_SEARCH_DIRS}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/bundle_deps.cmake"
+        COMMENT "Bundling macOS Frameworks, Resources, and signing DOOM3DO.app"
     )
 
 endif()
@@ -478,16 +604,42 @@ if(WIN32)
     )
 
     # -------------------------------------------------------------------------
-    # SDL3 runtime DLL
-    #
-    # Use TARGET_FILE rather than IMPORTED_RUNTIME_ARTIFACTS because
-    # SDL3::SDL3 may be an ALIAS target.
+    # Shaders
     # -------------------------------------------------------------------------
 
-    install(FILES
-        "$<TARGET_FILE:${DOOM3DO_SDL3_TARGET}>"
+    install(DIRECTORY
+        "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
         DESTINATION .
     )
+
+    # -------------------------------------------------------------------------
+    # SDL3 runtime DLL
+    # -------------------------------------------------------------------------
+
+    set(DOOM3DO_SDL3_RUNTIME_TARGET "")
+    if(TARGET SDL3::SDL3-shared)
+        get_target_property(_sdl3_rt_type SDL3::SDL3-shared TYPE)
+        if(NOT _sdl3_rt_type STREQUAL "INTERFACE_LIBRARY")
+            set(DOOM3DO_SDL3_RUNTIME_TARGET SDL3::SDL3-shared)
+        endif()
+    else()
+        get_target_property(_sdl3_rt_type ${DOOM3DO_SDL3_TARGET} TYPE)
+        if(NOT _sdl3_rt_type STREQUAL "INTERFACE_LIBRARY")
+            set(DOOM3DO_SDL3_RUNTIME_TARGET ${DOOM3DO_SDL3_TARGET})
+        endif()
+    endif()
+
+    if(DOOM3DO_SDL3_RUNTIME_TARGET)
+        install(FILES
+            "$<TARGET_FILE:${DOOM3DO_SDL3_RUNTIME_TARGET}>"
+            DESTINATION .
+        )
+    elseif(CMAKE_VERSION VERSION_GREATER_EQUAL "3.21")
+        install(FILES
+            $<TARGET_RUNTIME_DLLS:doom3do>
+            DESTINATION .
+        )
+    endif()
 
     # -------------------------------------------------------------------------
     # WildMidi runtime DLL
@@ -505,24 +657,64 @@ if(WIN32)
 elseif(APPLE)
 
     # -------------------------------------------------------------------------
-    # macOS application bundle
+    # macOS application bundle (self-contained .app with Frameworks & Resources)
     # -------------------------------------------------------------------------
 
     install(TARGETS doom3do
         BUNDLE DESTINATION .
-        RUNTIME DESTINATION .
     )
 
 else()
 
     # -------------------------------------------------------------------------
-    # Linux executable
+    # Linux executable & shaders
     # -------------------------------------------------------------------------
+
+    set_target_properties(doom3do PROPERTIES
+        INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}"
+    )
 
     install(TARGETS doom3do
         RUNTIME DESTINATION
             "${CMAKE_INSTALL_BINDIR}"
     )
+
+    install(DIRECTORY
+        "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+        DESTINATION
+            "${CMAKE_INSTALL_BINDIR}"
+    )
+
+    if(DOOM3DO_BUNDLE_LINUX_DEPS)
+        get_filename_component(DOOM3DO_WILDMIDI_LIB_DIR "${WILDMIDI_LIBRARY}" DIRECTORY)
+        file(GLOB DOOM3DO_WILDMIDI_SO_FILES "${DOOM3DO_WILDMIDI_LIB_DIR}/libWildMidi.so*")
+        if(DOOM3DO_WILDMIDI_SO_FILES)
+            install(FILES ${DOOM3DO_WILDMIDI_SO_FILES}
+                DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+            )
+        endif()
+
+        set(DOOM3DO_SDL3_SO_DIRS "")
+        if(SDL3_ROOT)
+            list(APPEND DOOM3DO_SDL3_SO_DIRS
+                "${SDL3_ROOT}/lib"
+                "${SDL3_ROOT}/lib64"
+                "${SDL3_ROOT}/lib/x86_64-linux-gnu"
+                "${SDL3_ROOT}/lib/aarch64-linux-gnu"
+            )
+        endif()
+        foreach(_sdir IN LISTS DOOM3DO_SDL3_SO_DIRS)
+            if(EXISTS "${_sdir}")
+                file(GLOB DOOM3DO_SDL3_SO_FILES "${_sdir}/libSDL3.so*")
+                if(DOOM3DO_SDL3_SO_FILES)
+                    install(FILES ${DOOM3DO_SDL3_SO_FILES}
+                        DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+                    )
+                    break()
+                endif()
+            endif()
+        endforeach()
+    endif()
 
 endif()
 
@@ -577,6 +769,12 @@ elseif(APPLE)
     set(CPACK_DMG_VOLUME_NAME
         "DOOM3DO"
     )
+
+    if(DOOM3DO_MACOS_ICON_FILE)
+        set(CPACK_DMG_VOLUME_ICON
+            "${DOOM3DO_MACOS_ICON_FILE}"
+        )
+    endif()
 
     set(CPACK_PACKAGE_FILE_NAME
         "DOOM3DO-${PROJECT_VERSION}-macOS"

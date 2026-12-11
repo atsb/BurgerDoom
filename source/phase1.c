@@ -284,6 +284,9 @@ static void ClipSolidWallSegment(int LeftX,int RightX)
 	if (LeftX < start->LeftX) {		/* Clipped on the left? */
 		if (RightX < start->LeftX-1) {	/* post is entirely visible, so insert a new clippost */
 			StoreWallRange(LeftX,RightX);		/* Draw the wall */
+			if (newend >= &solidsegs[MAXSEGS]) {
+				return;
+			}
 			next = newend;
 			newend = next+1;		/* Save the new last entry */
 			if (next != start) {		/* Copy the current entry over */
@@ -331,12 +334,8 @@ static void ClipSolidWallSegment(int LeftX,int RightX)
 
 crunch:
 	if (next != start) {	/* Do I need to remove any? */
-		if (next != newend) {	/* remove a post */
-			do {
-				++next;
-				++start;
-				start[0] = next[0];		/* Copy the struct */
-			} while (next!=newend);
+		while (++next < newend) {	/* remove posts */
+			*++start = *next;		/* Copy the struct */
 		}
 		newend = start+1;		/* All disposed! */
 	}

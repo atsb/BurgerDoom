@@ -27,6 +27,7 @@ Word ElapsedTime;		/* Ticks elapsed between frames */
 Word MaxLevel;			/* Highest level selectable in menu (1-23) */
 Word *DemoDataPtr;		/* Running pointer to demo data */
 Word *DemoBuffer;		/* Pointer to demo data */
+Word *DemoEndPtr;		/* End pointer for demo playback bounds */
 Word JoyPadButtons;		/* Current joypad */
 Word PrevJoyPadButtons;	/* Previous joypad */
 Word NewJoyPadButtons;	/* New joypad button downs */

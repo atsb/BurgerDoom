@@ -66,7 +66,7 @@ static void T_VerticalDoor(vldoor_t *door)
 		if (res == pastdest) {		/* Finished closing? */
 			switch(door->type) {
 			case normaldoor:
-			case close:
+			case door_close:
 				door->sector->specialdata = 0;	/* Remove it */
 				RemoveThinker(door);  /* unlink and free */
 				break;
@@ -128,7 +128,7 @@ Boolean EV_DoDoor(line_t *line,vldoor_e type)
 		door->speed = VDOORSPEED;		/* Save the speed */
 		door->topwait = VDOORWAIT;		/* Save the initial delay */
 		switch(type) {
-		case close:
+		case door_close:
 			door->topheight = P_FindLowestCeilingSurrounding(sec);
 			door->topheight -= 4*FRACUNIT;
 			door->direction = -1;		/* Down */

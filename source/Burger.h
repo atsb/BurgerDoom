@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 /* Exact-width replacements for the scalar types used by the 3DO SDK. */
 typedef uint8_t  Byte;
@@ -133,6 +134,7 @@ extern Word RightVolume;
 Word GetRandom(Word max);
 void Randomize(void);
 
+FILE *D3DO_OpenDataFile(const char *relativePath, const char *mode);
 int32 StdReadFile(char *fName, char *buf);
 int32 SaveAFile(Byte *name, void *data, LongWord size);
 

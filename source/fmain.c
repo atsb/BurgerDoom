@@ -1,5 +1,5 @@
 #include "Doom.h"
-#include <String.h>
+#include <string.h>
 #include <stdio.h>
 
 #define CASTCOUNT 8
@@ -77,7 +77,7 @@ static void F_LoadCustomFinale(void)
 	}
 	CustomFinaleStringLoaded = TRUE;
 
-	File = fopen("FINALE.TXT", "rb");
+	File = D3DO_OpenDataFile("FINALE.TXT", "rb");
 	if (!File) {
 		return;
 	}

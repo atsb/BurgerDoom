@@ -286,12 +286,12 @@ int D3DO_DecodeCel(const uint8_t *data,uint32_t size,uint16_t **out,uint16_t *w,
     if(ccbFlags & 0x10000000u)
         sourceData=(sourceOffset<size)?data+sourceOffset:NULL;
     else
-        sourceData=(12u+sourceOffset<size)?data+12u+sourceOffset:NULL;
+        sourceData=(sourceOffset<size-12u)?data+12u+sourceOffset:NULL;
 
     if(ccbFlags & 0x08000000u)
         plutData=(plutOffset<size)?data+plutOffset:NULL;
     else
-        plutData=(16u+plutOffset<size)?data+16u+plutOffset:NULL;
+        plutData=(plutOffset<size-16u)?data+16u+plutOffset:NULL;
 
     if(!sourceData)
         return 0;

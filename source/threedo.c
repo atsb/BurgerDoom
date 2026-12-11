@@ -8,7 +8,7 @@
 
 #include "Doom.h"
 #include "IntMath.h"
-#include "String.h"
+#include <string.h>
 
 #define LIGHTSCALESHIFT 3
 
@@ -170,6 +170,22 @@ static int gResourceMgrReady = 0;
 static ResourceMgr gPrezResourceMgr;
 static int gPrezResourceMgrReady = 0;
 static char gRezFilePath[PATH_MAX];
+static const char *gDataRoot = "";
+#ifdef __APPLE__
+static char gPrefsPath[PATH_MAX];
+#endif
+
+static int D3DO_DataPath(const char *relativePath, char *out, size_t size)
+{
+    int length = snprintf(out, size, "%s%s", gDataRoot, relativePath);
+    return length >= 0 && (size_t)length < size;
+}
+
+FILE *D3DO_OpenDataFile(const char *relativePath, const char *mode)
+{
+    char path[PATH_MAX];
+    return D3DO_DataPath(relativePath, path, sizeof(path)) ? fopen(path, mode) : NULL;
+}
 static char gPrezFilePath[PATH_MAX];
 extern Word tx_x;
 extern int tx_scale;
@@ -345,6 +361,7 @@ static int gMusicPaused = 0;
 static int gMusicPlaying = 0;
 static midi* gMidiSong = NULL;
 static int gMidiPlaying = 0;
+static int gWildMidiInitialized = 0;
 
 Word SfxVolume = 15;
 Word MusicVolume = 15;
@@ -1153,6 +1170,7 @@ typedef struct {
     const uint8_t* source;
     uint32_t sourceSize;
     const uint8_t* plut;
+    uint32_t plutSize;
     int32_t xPos, yPos;
     int32_t hdx, hdy, vdx, vdy;
     int32_t hddx, hddy;
@@ -1257,6 +1275,7 @@ struct D3DO_RenderPage {
     uint32_t batchCount;
     uint32_t currentBatch;
     uint32_t spanOffset;
+    uint32_t spanCapacity;
     Word* spriteClipArena;
     uint32_t spriteClipUsed;
     uint32_t spriteClipCapacity;
@@ -1467,40 +1486,29 @@ static void D3DO_SubmitCurrentBatch(int finalBatch)
     D3DO_RenderPage* page = D3DO_CurrentPage();
     D3DO_RenderBatch* batch;
 
-    if (!page || D3DO_CCBCount == 0u) {
-        if (page && finalBatch) {
-            batch = &page->batches[page->currentBatch];
-            memset(batch, 0, sizeof(*batch));
-            batch->viewport = page->viewport;
-            batch->startState = gD3DO_BuildCEL;
-            batch->finalBatch = 1;
-            ++page->batchCount;
-            page->finalSubmitted = 1;
-            page->state = D3DO_PAGE_INFLIGHT;
-            D3DO_EnqueueCLIOJob(page, page->currentBatch);
-        }
-        D3DO_CCBCount = 0;
+    if (!page || page->finalSubmitted || (!D3DO_CCBCount && !finalBatch))
         return;
-    }
+
+    /* Close the page if there is no slot left for a later final batch. */
+    if (page->currentBatch + 1u == D3DO_RENDER_BATCHES_PER_PAGE)
+        finalBatch = TRUE;
 
     batch = &page->batches[page->currentBatch];
     batch->count = D3DO_CCBCount;
     batch->finalBatch = finalBatch;
     ++page->batchCount;
+
+    if (finalBatch) {
+        /* A worker may finish as soon as the batch enters the queue. */
+        page->finalSubmitted = 1;
+        page->state = D3DO_PAGE_INFLIGHT;
+        D3DO_CCBCount = 0;
+    }
     D3DO_EnqueueCLIOJob(page, page->currentBatch);
 
     if (!finalBatch) {
         ++page->currentBatch;
-        if (page->currentBatch >= D3DO_RENDER_BATCHES_PER_PAGE) {
-            page->state = D3DO_PAGE_INFLIGHT;
-            return;
-        }
         D3DO_BeginBatch(page);
-    }
-    else {
-        page->finalSubmitted = 1;
-        page->state = D3DO_PAGE_INFLIGHT;
-        D3DO_CCBCount = 0;
     }
 }
 
@@ -1509,10 +1517,10 @@ static void D3DO_QueueCCB(const D3DO_CCBCommand* command)
     D3DO_RenderPage* renderPage = D3DO_CurrentPage();
     D3DO_RenderBatch* renderBatch;
 
-    if (!command || !renderPage) return;
+    if (!command || !renderPage || renderPage->finalSubmitted) return;
     if (D3DO_CCBCount >= D3DO_CCB_TOTAL)
         D3DO_SubmitCurrentBatch(FALSE);
-    if (D3DO_CCBCount >= D3DO_CCB_TOTAL || renderPage->currentBatch >= D3DO_RENDER_BATCHES_PER_PAGE)
+    if (renderPage->finalSubmitted)
         return;
 
     renderBatch = &renderPage->batches[renderPage->currentBatch];
@@ -1593,13 +1601,15 @@ static int D3DO_ResolveCCB(
         if (ccbFlags & CCB_SPABS)
             outputCommand->source = (sourceOffset < size) ? ccbData + sourceOffset : NULL;
         else
-            outputCommand->source = (12u + sourceOffset < size) ? ccbData + 12u + sourceOffset : NULL;
+            outputCommand->source = (sourceOffset < size - 12u) ? ccbData + 12u + sourceOffset : NULL;
 
         if (ccbFlags & CCB_LDPLUT) {
             if (ccbFlags & CCB_PPABS)
                 outputCommand->plut = (plutOffset < size) ? ccbData + plutOffset : NULL;
             else
-                outputCommand->plut = (16u + plutOffset < size) ? ccbData + 16u + plutOffset : NULL;
+                outputCommand->plut = (plutOffset < size - 16u) ? ccbData + 16u + plutOffset : NULL;
+            outputCommand->plutSize = outputCommand->plut ?
+                size - (uint32_t)(outputCommand->plut - ccbData) : 0u;
         }
 
         outputCommand->sourceSize = outputCommand->source ?
@@ -1646,8 +1656,13 @@ static void D3DO_ApplyCCBState(D3DO_CELState* celState,
     }
     if (command->flags & CCB_LDPLUT) {
         if (command->plut) {
-            for (i = 0;i < 32u;++i)
+            uint32_t entries = command->plutSize ? (command->plutSize / 2u) : 32u;
+            if (entries > 32u)
+                entries = 32u;
+            for (i = 0;i < entries;++i)
                 celState->plut[i] = ReadBE16(command->plut + i * 2u);
+            for (;i < 32u;++i)
+                celState->plut[i] = 0u;
             celState->plutValid = 1;
         }
     }
@@ -1719,11 +1734,13 @@ static void D3DO_RasterPlaneCCB(const D3DO_CCBCommand* command)
     uint32_t pixelCount = (command->pre1 & 0x0FFFu) + 1u;
     uint32_t i;
     if (!command->source || !gD3DO_CEL.plutValid)return;
+    if (pixelCount > command->sourceSize)
+        pixelCount = command->sourceSize;
     for (i = 0;i < pixelCount;++i) {
         int screenX = (gD3DO_CEL.xPos >> 16) + (int)i;
         int screenY = gD3DO_CEL.yPos >> 16;
         if (screenX < 0 || screenX >= DOOM3DO_WIDTH || screenY < 0 || screenY >= DOOM3DO_HEIGHT)continue;
-        SetPixel16(screenX, screenY, D3DO_ApplyPIXC(gD3DO_CEL.plut[command->source[i]], gD3DO_CEL.pixc));
+        SetPixel16(screenX, screenY, D3DO_ApplyPIXC(gD3DO_CEL.plut[command->source[i] & 31u], gD3DO_CEL.pixc));
     }
 }
 
@@ -1802,13 +1819,15 @@ static int D3DO_ColumnClipBounds(const D3DO_CCBCommand* command, int screenX,
     int clipIndex;
     Word clipValue;
     int clipTop, clipBottom;
+    int viewYOffset = (int)(gD3DO_WorkViewport.height ? gD3DO_WorkViewport.yOffset : ScreenYOffset);
+    Word viewHeight = gD3DO_WorkViewport.height ? gD3DO_WorkViewport.height : ScreenHeight;
 
     if (!outTop || !outBottom)
         return 0;
 
     if (!command || !command->columnClip) {
-        *outTop = ScreenYOffset;
-        *outBottom = ScreenYOffset + (int)ScreenHeight;
+        *outTop = viewYOffset;
+        *outBottom = viewYOffset + (int)viewHeight;
         return *outTop < *outBottom;
     }
 
@@ -1817,9 +1836,9 @@ static int D3DO_ColumnClipBounds(const D3DO_CCBCommand* command, int screenX,
         return 0;
 
     clipValue = command->columnClip[clipIndex];
-    if (clipValue == (Word)ScreenHeight) {
-        *outTop = ScreenYOffset;
-        *outBottom = ScreenYOffset + (int)ScreenHeight;
+    if (clipValue == viewHeight) {
+        *outTop = viewYOffset;
+        *outBottom = viewYOffset + (int)viewHeight;
         return *outTop < *outBottom;
     }
 
@@ -1828,8 +1847,8 @@ static int D3DO_ColumnClipBounds(const D3DO_CCBCommand* command, int screenX,
     if (clipTop >= clipBottom)
         return 0;
 
-    *outTop = clipTop + ScreenYOffset;
-    *outBottom = clipBottom + ScreenYOffset;
+    *outTop = clipTop + viewYOffset;
+    *outBottom = clipBottom + viewYOffset;
     return *outTop < *outBottom;
 }
 
@@ -1901,12 +1920,12 @@ static void D3DO_RasterClippedSpriteCCB(const D3DO_CCBCommand* command)
             int minimumY = (int)(aY >> 16), maximumY = (int)(aY >> 16);
             int screenX, screenY;
 
-            if (bX < minimumX) minimumX = (int)(bX >> 16);
-            if (bX > maximumX) maximumX = (int)(bX >> 16);
-            if (cX < minimumX) minimumX = (int)(cX >> 16);
-            if (cX > maximumX) maximumX = (int)(cX >> 16);
-            if (dX < minimumX) minimumX = (int)(dX >> 16);
-            if (dX > maximumX) maximumX = (int)(dX >> 16);
+            if (bX < ((int64_t)minimumX << 16)) minimumX = (int)(bX >> 16);
+            if (bX > ((int64_t)maximumX << 16)) maximumX = (int)(bX >> 16);
+            if (cX < ((int64_t)minimumX << 16)) minimumX = (int)(cX >> 16);
+            if (cX > ((int64_t)maximumX << 16)) maximumX = (int)(cX >> 16);
+            if (dX < ((int64_t)minimumX << 16)) minimumX = (int)(dX >> 16);
+            if (dX > ((int64_t)maximumX << 16)) maximumX = (int)(dX >> 16);
             if (bY < ((int64_t)minimumY << 16)) minimumY = (int)(bY >> 16); if (bY > ((int64_t)maximumY << 16)) maximumY = (int)(bY >> 16);
             if (cY < ((int64_t)minimumY << 16)) minimumY = (int)(cY >> 16); if (cY > ((int64_t)maximumY << 16)) maximumY = (int)(cY >> 16);
             if (dY < ((int64_t)minimumY << 16)) minimumY = (int)(dY >> 16); if (dY > ((int64_t)maximumY << 16)) maximumY = (int)(dY >> 16);
@@ -2111,10 +2130,12 @@ static void D3DO_RasterLineCCB(const D3DO_CCBCommand* command)
     int startX = command->xPos >> 16, startY = command->yPos >> 16, endX = command->hdx, endY = command->hdy;
     int deltaX = abs(endX - startX), stepX = startX < endX ? 1 : -1, deltaY = -abs(endY - startY), stepY = startY < endY ? 1 : -1, error = deltaX + deltaY;
     for (;;) {
+        int e2;
         SetPixel16(startX, startY, command->color);
         if (startX == endX && startY == endY)break;
-        if (2 * error >= deltaY) { error += deltaY;startX += stepX; }
-        if (2 * error <= deltaX) { error += deltaX;startY += stepY; }
+        e2 = 2 * error;
+        if (e2 >= deltaY) { error += deltaY;startX += stepX; }
+        if (e2 <= deltaX) { error += deltaX;startY += stepY; }
     }
 }
 static void D3DO_RasterRectCCB(const D3DO_CCBCommand* command)
@@ -2291,14 +2312,15 @@ static int D3DO_StartRenderWorkers(void)
         D3DO_RenderPage* page = &gD3DO_Render.pages[pageIndex];
         page->framebuffer = (uint16_t*)calloc(
             DOOM3DO_WIDTH * DOOM3DO_HEIGHT, sizeof(uint16_t));
+        page->spanCapacity = (uint32_t)(MAXSCREENWIDTH * MAXSCREENHEIGHT * 4u);
         page->spanArray = (Byte*)calloc(
-            MAXSCREENWIDTH * MAXSCREENHEIGHT, sizeof(Byte));
+            page->spanCapacity, sizeof(Byte));
         page->spriteClipCapacity = D3DO_CCB_TOTAL * MAXSCREENWIDTH;
         page->spriteClipArena = (Word*)calloc(
             page->spriteClipCapacity, sizeof(Word));
         page->batches = (D3DO_RenderBatch*)calloc(
             D3DO_RENDER_BATCHES_PER_PAGE, sizeof(D3DO_RenderBatch));
-        if (!page->framebuffer || !page->spanArray || !page->batches)
+        if (!page->framebuffer || !page->spanArray || !page->spriteClipArena || !page->batches)
             return 0;
         page->state = D3DO_PAGE_FREE;
     }
@@ -2341,6 +2363,7 @@ static void D3DO_StopRenderWorkers(void)
         free(gD3DO_Render.pages[pageIndex].batches);
         gD3DO_Render.pages[pageIndex].framebuffer = NULL;
         gD3DO_Render.pages[pageIndex].spanArray = NULL;
+        gD3DO_Render.pages[pageIndex].spriteClipArena = NULL;
         gD3DO_Render.pages[pageIndex].batches = NULL;
     }
 
@@ -2391,7 +2414,7 @@ static /*
     memset(buildPage->framebuffer, 0,
         DOOM3DO_WIDTH * DOOM3DO_HEIGHT * sizeof(uint16_t));
     memset(buildPage->spanArray, 0,
-        MAXSCREENWIDTH * MAXSCREENHEIGHT * sizeof(Byte));
+        buildPage->spanCapacity * sizeof(Byte));
     buildPage->buildState = gD3DO_BuildCEL;
     gD3DO_Render.currentPage = (int)(buildPage - gD3DO_Render.pages);
     gFramebuffer = buildPage->framebuffer;
@@ -2403,9 +2426,8 @@ static /*
 static void D3DO_SubmitFrame(void)
 {
     D3DO_RenderPage* page = D3DO_CurrentPage();
-    if (!page || page->state != D3DO_PAGE_BUILDING)
-        return;
-    D3DO_SubmitCurrentBatch(TRUE);
+    if (page)
+        D3DO_SubmitCurrentBatch(TRUE);
 }
 
 static void D3DO_RetireObsoletePagesLocked(uint64_t displayedSerial,
@@ -2443,7 +2465,9 @@ static void D3DO_WaitForPage(D3DO_RenderPage* page)
     if (!page || !gD3DO_Render.mutex)
         return;
     SDL_LockMutex(gD3DO_Render.mutex);
-    while (page->state != D3DO_PAGE_COMPLETE && !gD3DO_Render.shutdown)
+    while (page->state != D3DO_PAGE_COMPLETE &&
+        page->state != D3DO_PAGE_FREE &&
+        !gD3DO_Render.shutdown)
         SDL_WaitCondition(gD3DO_Render.pageCondition, gD3DO_Render.mutex);
     SDL_UnlockMutex(gD3DO_Render.mutex);
 }
@@ -2646,12 +2670,27 @@ void DrawSpriteCenter(Word SpriteNum)
     resourceData = LoadAResource((Word)(SpriteNum >> FF_SPRITESHIFT));
     if (!resourceData) return;
     resourceSize = GetAResourceSize((Word)(SpriteNum >> FF_SPRITESHIFT));
-    spriteOffset = ReadBE32((const uint8_t*)resourceData + (uint32_t)(SpriteNum & FF_FRAMEMASK) * 4u);
-    if (spriteOffset & PT_NOROTATE) {
-        patchData = (uint8_t*)resourceData + (spriteOffset & 0x3FFFFFFFu);
-        spriteOffset = ReadBE32(patchData);
+    {
+        uint32_t frameOffset = (uint32_t)(SpriteNum & FF_FRAMEMASK) * 4u;
+        uint32_t patchOffset;
+        if (frameOffset + 4u > resourceSize) {
+            ReleaseAResource((Word)(SpriteNum >> FF_SPRITESHIFT)); return;
+        }
+        spriteOffset = ReadBE32((const uint8_t*)resourceData + frameOffset);
+        if (spriteOffset & PT_NOROTATE) {
+            patchOffset = spriteOffset & 0x3FFFFFFFu;
+            if (patchOffset + 4u > resourceSize) {
+                ReleaseAResource((Word)(SpriteNum >> FF_SPRITESHIFT)); return;
+            }
+            patchData = (uint8_t*)resourceData + patchOffset;
+            spriteOffset = ReadBE32(patchData);
+        }
+        patchOffset = spriteOffset & 0x3FFFFFFFu;
+        if (patchOffset + 4u > resourceSize) {
+            ReleaseAResource((Word)(SpriteNum >> FF_SPRITESHIFT)); return;
+        }
+        patchData = (uint8_t*)resourceData + patchOffset;
     }
-    patchData = (uint8_t*)resourceData + (spriteOffset & 0x3FFFFFFFu);
     screenX = 80 - (int32_t)(int16_t)ReadBE16(patchData + 0u);
     screenY = 90 - (int32_t)(int16_t)ReadBE16(patchData + 2u);
     ccbData = patchData + 4u;
@@ -2719,7 +2758,7 @@ void DrawSkyLine(void)
 {
     D3DO_CCBCommand command;
     uint32_t skyColumn;
-    if (!SkyTexture || !SkyTexture->data || !*SkyTexture->data) return;
+    if (!SkyTexture || !SkyTexture->data || !*SkyTexture->data || tx_x >= MAXSCREENWIDTH) return;
     memset(&command, 0, sizeof(command));
     skyColumn = (((uint32_t)xtoviewangle[tx_x] + (uint32_t)viewangle) >> ANGLETOSKYSHIFT) & 0xFFu;
     command.flags = CCB_SPABS | CCB_LDSIZE | CCB_LDPPMP | CCB_CCBPRE | CCB_YOXY |
@@ -2729,7 +2768,7 @@ void DrawSkyLine(void)
 
     command.xPos = ((int32_t)(tx_x + ScreenXOffset)) << 16;
     command.yPos = ((int32_t)ScreenYOffset) << 16;
-    command.hdx = 0; command.hdy = SkyScales[ScreenSize]; command.vdx = 1 << 16; command.vdy = 0;
+    command.hdx = 0; command.hdy = SkyScales[ScreenSize < 6u ? ScreenSize : 5u]; command.vdx = 1 << 16; command.vdy = 0;
     command.pixc = 0x1F00u; command.pre0 = 0x03u; command.pre1 = 0x3E005000u | 127u;
     command.kind = D3DO_CCB_WALL;
     D3DO_QueueCCB(&command);
@@ -2764,10 +2803,23 @@ void DrawFloorColumn(Word ds_y, Word ds_x1, Word Count,
     Fixed ds_xstep, Fixed ds_ystep)
 {
     D3DO_CCBCommand command;
+    D3DO_RenderPage* page;
     Byte* destinationBuffer;
     uint32_t paddedBytes;
     if (!PlaneSource || !Count) return;
-    destinationBuffer = SpanPtr;
+    paddedBytes = ((uint32_t)Count + 3u) & ~3u;
+    page = D3DO_CurrentPage();
+    if (page) {
+        if (!page->spanArray || paddedBytes > page->spanCapacity - page->spanOffset)
+            return;
+        destinationBuffer = page->spanArray + page->spanOffset;
+    }
+    else {
+        size_t used = (size_t)(SpanPtr - SpanArray);
+        if (used >= sizeof(SpanArray) || paddedBytes > sizeof(SpanArray) - used)
+            return;
+        destinationBuffer = SpanPtr;
+    }
     DrawASpan(Count, xfrac, yfrac, ds_xstep, ds_ystep, destinationBuffer);
     memset(&command, 0, sizeof(command));
     command.flags = CCB_SPABS | CCB_LDSIZE | CCB_LDPRS | CCB_LDPPMP | CCB_CCBPRE |
@@ -2782,11 +2834,12 @@ void DrawFloorColumn(Word ds_y, Word ds_x1, Word Count,
     command.pre0 = 0x00000005u; command.pre1 = 0x3E005000u | ((uint32_t)Count - 1u);
     command.kind = D3DO_CCB_PLANE;
     D3DO_QueueCCB(&command);
-    paddedBytes = ((uint32_t)Count + 3u) & ~3u;
-    SpanPtr += paddedBytes;
-    {
-        D3DO_RenderPage* page = D3DO_CurrentPage();
-        if (page) page->spanOffset = (uint32_t)(SpanPtr - page->spanArray);
+    if (page) {
+        page->spanOffset += paddedBytes;
+        SpanPtr = page->spanArray + page->spanOffset;
+    }
+    else {
+        SpanPtr += paddedBytes;
     }
 }
 
@@ -2975,7 +3028,7 @@ static int ReadAudioFile(const char* path, uint8_t** outData, uint32_t* outSize)
         strncasecmp(path, "Sounds\\", 8) == 0 ||
         strcasecmp(path, "Music") == 0 || strncasecmp(path, "Music/", 6) == 0 ||
         strncasecmp(path, "Music\\", 7) == 0) {
-        fp = fopen(path, "rb");
+        fp = D3DO_OpenDataFile(path, "rb");
         if (!fp) return 0;
         if (fseek(fp, 0, SEEK_END) != 0) { fclose(fp); return 0; }
         length = ftell(fp);
@@ -3005,10 +3058,12 @@ static int DecodeAIFF(const uint8_t* data, uint32_t size, D3DO_AudioData* out)
     if (memcmp(data + 8, "AIFF", 4) == 0) isAIFC = 0;
     else if (memcmp(data + 8, "AIFC", 4) == 0) isAIFC = 1;
     else return 0;
-    while (pos + 8 <= size) {
+    while (pos <= size - 8u) {
         uint32_t chunk = ReadBE32(data + pos + 4);
-        uint32_t next = pos + 8u + chunk + (chunk & 1u);
-        if (next > size || next < pos) return 0;
+        uint32_t pad = chunk & 1u;
+        uint32_t next;
+        if (chunk > size - pos - 8u || pad > size - pos - 8u - chunk) return 0;
+        next = pos + 8u + chunk + pad;
         if (memcmp(data + pos, "COMM", 4) == 0 && chunk >= (isAIFC ? 22u : 18u)) {
             channels = ReadBE16(data + pos + 8);
             frames = ReadBE32(data + pos + 10);
@@ -3028,9 +3083,13 @@ static int DecodeAIFF(const uint8_t* data, uint32_t size, D3DO_AudioData* out)
     if (!sound || !channels || !frames || !rate || channels > 2 || (bits != 8 && bits != 16)) return 0;
     if (isAIFC && compression != 0x53445832u && compression != 0x4E4F4E45u) return 0;
     if (isAIFC && compression == 0x53445832u) {
-        uint32_t total = frames * channels;
-        int16_t* pcm = (int16_t*)malloc((size_t)total * sizeof(int16_t));
+        uint64_t total64 = (uint64_t)frames * channels;
+        uint32_t total;
+        int16_t* pcm;
         int32_t prevL = 0, prevR = 0;
+        if (total64 > soundSize || total64 > UINT32_MAX / sizeof(int16_t)) return 0;
+        total = (uint32_t)total64;
+        pcm = (int16_t*)malloc((size_t)total * sizeof(int16_t));
         if (!pcm) return 0;
         for (uint32_t i = 0; i < frames; ++i) {
             if (channels == 2) {
@@ -3090,7 +3149,7 @@ static void StopMidiMusicLocked(void)
 static int LoadMidiMusic(const uint8_t* data, uint32_t size)
 {
     midi* song;
-    if (!data || size == 0) return 0;
+    if (!gWildMidiInitialized || !data || size == 0) return 0;
     song = WildMidi_OpenBuffer(data, size);
     if (!song) return 0;
     if (WildMidi_SetOption(song, WM_MO_LOOP, 1) != 0) {
@@ -3266,6 +3325,8 @@ void PlaySong(Word song)
     uint32_t size = 0;
     int i;
 
+    if (!gAudioMutex) return;
+
     if (song == 0) {
         SDL_LockMutex(gAudioMutex);
         gMusicVoice.active = 0;
@@ -3294,7 +3355,8 @@ void PlaySong(Word song)
 
         for (i = 0; i < 5; ++i) {
             if (ReadAudioFile(names[i], &data, &size)) {
-                snprintf(path, sizeof(path), "%s", names[i]);
+                if (names[i] != path)
+                    snprintf(path, sizeof(path), "%s", names[i]);
                 break;
             }
         }
@@ -3341,14 +3403,43 @@ void PlaySong(Word song)
     }
 }
 
-void PauseMusic(void) { gMusicPaused = 1; }
-void ResumeMusic(void) { gMusicPaused = 0; }
-void SetSfxVolume(Word volume) { gSfxVolume = volume > 15 ? 15 : volume; SfxVolume = gSfxVolume; }
-void SetMusicVolume(Word volume) { gMusicVolume = volume > 15 ? 15 : volume; MusicVolume = gMusicVolume; }
+void PauseMusic(void)
+{
+    if (gAudioMutex) SDL_LockMutex(gAudioMutex);
+    gMusicPaused = 1;
+    if (gAudioMutex) SDL_UnlockMutex(gAudioMutex);
+}
+
+void ResumeMusic(void)
+{
+    if (gAudioMutex) SDL_LockMutex(gAudioMutex);
+    gMusicPaused = 0;
+    if (gAudioMutex) SDL_UnlockMutex(gAudioMutex);
+}
+
+void SetSfxVolume(Word volume)
+{
+    if (gAudioMutex) SDL_LockMutex(gAudioMutex);
+    gSfxVolume = volume > 15 ? 15 : volume;
+    SfxVolume = gSfxVolume;
+    if (gAudioMutex) SDL_UnlockMutex(gAudioMutex);
+}
+
+void SetMusicVolume(Word volume)
+{
+    if (gAudioMutex) SDL_LockMutex(gAudioMutex);
+    gMusicVolume = volume > 15 ? 15 : volume;
+    MusicVolume = gMusicVolume;
+    if (gAudioMutex) SDL_UnlockMutex(gAudioMutex);
+}
 
 static const char* PrefsName(void)
 {
+#ifdef __APPLE__
+    return gPrefsPath;
+#else
     return "DoomPrefs";
+#endif
 }
 
 int32 StdReadFile(char* fName, char* buf)
@@ -3743,7 +3834,7 @@ static int D3DO_CineExtractVideoStream(const uint8_t* fileData, size_t fileSize,
     while (position + D3DO_CINE_CHUNK_HEADER_SIZE <= fileSize) {
         uint32_t chunkSize = ReadBE32(fileData + position + 4u);
         if (chunkSize < D3DO_CINE_CHUNK_HEADER_SIZE ||
-            position + chunkSize > fileSize)
+            chunkSize > fileSize - position)
             return 0;
         if (memcmp(fileData + position, "FILM", 4) == 0)
             totalSize += chunkSize - D3DO_CINE_CHUNK_HEADER_SIZE;
@@ -3834,12 +3925,12 @@ static int D3DO_CineDecodeNextFrame(D3DO_CineDecoder* decoder)
     width = ReadBE16(frameData + 8u);
     height = ReadBE16(frameData + 10u);
     stripCount = ReadBE16(frameData + 12u);
-    frameEnd = decoder->frameOffset + 4u + frameSize;
-
     if (frameSize < D3DO_CINE_FRAME_HEADER_SIZE ||
-        frameEnd > decoder->movieDataSize || width != D3DO_CINE_WIDTH ||
+        frameSize > decoder->movieDataSize - decoder->frameOffset - 4u ||
+        width != D3DO_CINE_WIDTH ||
         height != D3DO_CINE_HEIGHT || stripCount != 1u)
         return 0;
+    frameEnd = decoder->frameOffset + 4u + frameSize;
 
     if (!(frameFlags & D3DO_CINE_FRAME_FLAG_KEEP_CODEBOOKS))
         memset(decoder->codebooks, 0, sizeof(decoder->codebooks));
@@ -3877,17 +3968,21 @@ static int D3DO_StartupAssetPath(const char* filename, char* path, size_t pathSi
     const char* exePath;
     FILE* file;
 
+    char relative[64];
     if (!filename || !path || pathSize == 0u)
         return 0;
 
-    file = fopen(filename, "rb");
+    if (!D3DO_DataPath(filename, path, pathSize))
+        return 0;
+    file = fopen(path, "rb");
     if (file) {
         fclose(file);
-        snprintf(path, pathSize, "%s", filename);
         return 1;
     }
 
-    snprintf(path, pathSize, "startup/%s", filename);
+    snprintf(relative, sizeof(relative), "startup/%s", filename);
+    if (!D3DO_DataPath(relative, path, pathSize))
+        return 0;
     file = fopen(path, "rb");
     if (file) {
         fclose(file);
@@ -3898,7 +3993,6 @@ static int D3DO_StartupAssetPath(const char* filename, char* path, size_t pathSi
     if (!exePath)
         return 0;
     snprintf(basePath, sizeof(basePath), "%s", exePath);
-    SDL_free((void*)exePath);
 
     snprintf(path, pathSize, "%sstartup/%s", basePath, filename);
     file = fopen(path, "rb");
@@ -3965,11 +4059,11 @@ static int D3DO_LoadStartupCel(const char* filename, uint16_t** pixels,
     const uint8_t* ccbData = NULL;
     const uint8_t* pdatData = NULL;
     size_t pdatSize = 0;
-    uint8_t paletteBytes[64];
+    uint16_t paletteEntries[32];
     const uint8_t* palette = NULL;
-    uint32_t ccbFlags;
-    uint32_t pre0;
-    uint32_t pre1;
+    uint32_t ccbFlags = 0;
+    uint32_t pre0 = 0;
+    uint32_t pre1 = 0;
     int result = 0;
 
     if (!pixels || !width || !height || !D3DO_LoadStartupFile(filename, &fileData, &fileSize))
@@ -3977,7 +4071,7 @@ static int D3DO_LoadStartupCel(const char* filename, uint16_t** pixels,
 
     while (position + 8u <= fileSize) {
         uint32_t chunkSize = ReadBE32(fileData + position + 4u);
-        if (chunkSize < 8u || position + chunkSize > fileSize)
+        if (chunkSize < 8u || chunkSize > fileSize - position)
             goto cleanup;
         if (memcmp(fileData + position, "CCB ", 4) == 0) {
             if (chunkSize < 80u)
@@ -4002,12 +4096,11 @@ static int D3DO_LoadStartupCel(const char* filename, uint16_t** pixels,
             entries = count > 32u ? 32u : count;
             if (paletteSize - 4u < (size_t)entries * 2u)
                 goto cleanup;
-            memset(paletteBytes, 0, sizeof(paletteBytes));
+            memset(paletteEntries, 0, sizeof(paletteEntries));
             for (index = 0; index < entries; ++index) {
-                uint16_t color = ReadBE16(fileData + position + 12u + index * 2u);
-                memcpy(paletteBytes + index * 2u, &color, sizeof(color));
+                paletteEntries[index] = ReadBE16(fileData + position + 12u + index * 2u);
             }
-            palette = paletteBytes;
+            palette = (const uint8_t*)paletteEntries;
         }
         position += chunkSize;
     }
@@ -4174,7 +4267,7 @@ static int D3DO_LoadStartupMovieAudio(const uint8_t* fileData, size_t fileSize,
         const uint8_t* chunk = fileData + position;
         uint32_t chunkSize = ReadBE32(chunk + 4u);
 
-        if (chunkSize < 24u || position + chunkSize > fileSize)
+        if (chunkSize < 24u || chunkSize > fileSize - position)
             return 0;
         if (memcmp(chunk, "SNDS", 4) == 0) {
             if (memcmp(chunk + 16u, "SHDR", 4) == 0) {
@@ -4207,7 +4300,7 @@ static int D3DO_LoadStartupMovieAudio(const uint8_t* fileData, size_t fileSize,
         const uint8_t* chunk = fileData + position;
         uint32_t chunkSize = ReadBE32(chunk + 4u);
 
-        if (chunkSize < 24u || position + chunkSize > fileSize) {
+        if (chunkSize < 24u || chunkSize > fileSize - position) {
             free(buffer);
             return 0;
         }
@@ -4374,31 +4467,65 @@ static void D3DO_RunStartupSequence(void)
 }
 
 #if SDL_VERSION_ATLEAST(3,2,0)
+static int D3DO_OpenGLDataFile(const char* relativePath,
+    char* path, size_t pathSize)
+{
+    FILE* file;
+    if (!D3DO_DataPath(relativePath, path, pathSize)) return 0;
+    file = fopen(path, "rb");
+    if (!file) return 0;
+    fclose(file);
+    return 1;
+}
+
 static int D3DO_OpenGLShaderPath(const char* filename, char* path, size_t pathSize)
 {
     const char* basePath;
+    char relativePath[PATH_MAX];
     FILE* file;
+    int length;
 
     if (!filename || !path || pathSize == 0u)
         return 0;
+
+    if (D3DO_OpenGLDataFile(filename, path, pathSize)) return 1;
+    length = snprintf(relativePath, sizeof(relativePath), "shaders/%s", filename);
+    if (length >= 0 && (size_t)length < sizeof(relativePath) &&
+        D3DO_OpenGLDataFile(relativePath, path, pathSize)) return 1;
 
     basePath = SDL_GetBasePath();
     if (!basePath)
         return 0;
 
-    snprintf(path, pathSize, "%s%s", basePath, filename);
-    file = fopen(path, "rb");
-    if (!file)
-        return 0;
-    fclose(file);
-    return 1;
+    length = snprintf(path, pathSize, "%s%s", basePath, filename);
+    if (length >= 0 && (size_t)length < pathSize) {
+        file = fopen(path, "rb");
+        if (file) { fclose(file); return 1; }
+    }
+    length = snprintf(path, pathSize, "%sshaders/%s", basePath, filename);
+    if (length >= 0 && (size_t)length < pathSize) {
+        file = fopen(path, "rb");
+        if (file) { fclose(file); return 1; }
+    }
+    return 0;
+}
+
+static int D3DO_OpenGLFragmentPath(char* path, size_t pathSize)
+{
+    if (D3DO_OpenGLDataFile("doom3do.frag", path, pathSize) ||
+        D3DO_OpenGLDataFile("doom3do.frac", path, pathSize) ||
+        D3DO_OpenGLDataFile("shaders/doom3do.frag", path, pathSize) ||
+        D3DO_OpenGLDataFile("shaders/doom3do.frac", path, pathSize))
+        return 1;
+    return D3DO_OpenGLShaderPath("doom3do.frag", path, pathSize) ||
+        D3DO_OpenGLShaderPath("doom3do.frac", path, pathSize);
 }
 
 static int D3DO_OpenGLShaderFilesAvailable(void)
 {
     char path[PATH_MAX];
     return D3DO_OpenGLShaderPath("doom3do.vert", path, sizeof(path)) &&
-        D3DO_OpenGLShaderPath("doom3do.frag", path, sizeof(path));
+        D3DO_OpenGLFragmentPath(path, sizeof(path));
 }
 
 static int D3DO_LoadOpenGLTextFile(const char* path, char** data, size_t* size)
@@ -4559,7 +4686,7 @@ static int D3DO_InitOpenGLFilter(void)
     int drawableHeight = 0;
 
     if (!D3DO_OpenGLShaderPath("doom3do.vert", vertPath, sizeof(vertPath)) ||
-        !D3DO_OpenGLShaderPath("doom3do.frag", fragPath, sizeof(fragPath)))
+        !D3DO_OpenGLFragmentPath(fragPath, sizeof(fragPath)))
         return 0;
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -4799,11 +4926,11 @@ static void WipeDoom(LongWord* OldScreen, LongWord* NewScreen)
     LongWord* SourcePtr;
     int YDeltaTable[WIPEWIDTH / 2];
 
-    delta = -GetRandom(15);
+    delta = -(int)GetRandom(15);
     YDeltaTable[0] = delta;
     x = 1;
     do {
-        delta += (GetRandom(2) - 1);
+        delta += ((int)GetRandom(2) - 1);
         if (delta > 0) {
             delta = 0;
         }
@@ -4918,6 +5045,10 @@ void InitTools(void)
                 if (gWindow)
                     SDL_DestroyWindow(gWindow);
                 gWindow = SDL_CreateWindow("DOOM 3DO", gWindowedWidth, gWindowedHeight, SDL_WINDOW_HIDDEN);
+                if (!gWindow) {
+                    fprintf(stderr, "DOOM3DO: SDL fallback window creation failed: %s\n", SDL_GetError());
+                    exit(1);
+                }
             }
         }
 #endif
@@ -4967,6 +5098,7 @@ void InitTools(void)
             fprintf(stderr, "DOOM3DO: WildMIDI OPL3 init failed: %s\n", WildMidi_GetError());
         }
         else {
+            gWildMidiInitialized = 1;
             fprintf(stderr, "DOOM3DO: WildMIDI OPL3 MIDI backend initialized\n");
         }
         gAudioStream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, AudioCallback, NULL);
@@ -5165,9 +5297,9 @@ void ReadPrefsFile(void)
     ScreenSize = PrefFile[7];
     LowDetail = PrefFile[8];
 
-    if (StartSkill >= sk_nightmare + 1 || StartMap >= 27 ||
+    if (StartSkill >= sk_nightmare + 1 || StartMap < 1 || StartMap > 24 ||
         SfxVolume >= 16 || MusicVolume >= 16 ||
-        ControlType >= 6 || MaxLevel >= 26 ||
+        ControlType >= 6 || MaxLevel < 1 || MaxLevel > 24 ||
         ScreenSize >= 6 || LowDetail >= 2)
         ClearPrefsFile();
 }
@@ -5215,12 +5347,42 @@ int main(int argc, char** argv)
     if (!SDL_SetAppMetadata("DOOM 3DO Modern Port", "1.0", "doom3do.modern"))
         return 1;
 
-    snprintf(gRezFilePath, sizeof(gRezFilePath), "%s", "REZFILE");
-    snprintf(gPrezFilePath, sizeof(gPrezFilePath), "%s", "PREZFILE");
+#ifndef __APPLE__
+    {
+        FILE *localRez = fopen("REZFILE", "rb");
+        if (localRez) {
+            fclose(localRez);
+        } else {
+            const char *base = SDL_GetBasePath();
+            if (base) gDataRoot = base;
+        }
+    }
+#else
+    {
+        const char *base = SDL_GetBasePath();
+        if (base) gDataRoot = base;
+    }
+    {
+        char *preferences = SDL_GetPrefPath("BurgerDoom", "BurgerDoom");
+        if (!preferences) {
+            fprintf(stderr, "DOOM3DO: could not locate the preferences directory: %s\n", SDL_GetError());
+            return 1;
+        }
+        int length = snprintf(gPrefsPath, sizeof(gPrefsPath), "%sDoomPrefs", preferences);
+        SDL_free(preferences);
+        if (length < 0 || (size_t)length >= sizeof(gPrefsPath))
+            return 1;
+    }
+#endif
 
-    InitTools();
-
-    if (!ResourceMgr_Init(&gResourceMgr, gRezFilePath)) {
+    if (!D3DO_DataPath("REZFILE", gRezFilePath, sizeof(gRezFilePath)) ||
+        !D3DO_DataPath("PREZFILE", gPrezFilePath, sizeof(gPrezFilePath)) ||
+        !ResourceMgr_Init(&gResourceMgr, gRezFilePath)) {
+#ifdef __APPLE__
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Burger Doom",
+            "Place the extracted DOOM 3DO REZFILE, Music, and Sounds in the app bundle's Contents/Resources directory.",
+            NULL);
+#endif
         fprintf(stderr, "DOOM3DO: failed to open REZFILE in %s\n", gRezFilePath);
         return 1;
     }
@@ -5244,6 +5406,7 @@ int main(int argc, char** argv)
         }
     }
 
+    InitTools();
     ReadPrefsFile();
     if (gFullscreen) {
         gFullscreen = false;
@@ -5280,13 +5443,19 @@ int main(int argc, char** argv)
         StopMidiMusicLocked();
         SDL_UnlockMutex(gAudioMutex);
     }
-    WildMidi_Shutdown();
+    if (gWildMidiInitialized) {
+        WildMidi_Shutdown();
+        gWildMidiInitialized = 0;
+    }
     if (gAudioMutex) {
         SDL_DestroyMutex(gAudioMutex);
         gAudioMutex = NULL;
     }
     FreeSamples();
     free(gPresentPixels);
+    free(gDisplayedFramebuffer);
+    free(gWipeNewFramebuffer);
+    free(gWipeOutputFramebuffer);
     if (gTexture) SDL_DestroyTexture(gTexture);
     if (gRenderer) SDL_DestroyRenderer(gRenderer);
 #if SDL_VERSION_ATLEAST(3,2,0)

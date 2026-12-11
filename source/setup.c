@@ -1,6 +1,6 @@
 #include "Doom.h"
 #include <IntMath.h>
-#include <String.h>
+#include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -32,7 +32,7 @@ static Word LoadedLevel;	/* Resource number of the loaded level */
 static Word numsides;	/* Number of sides loaded */
 static side_t *sides;		/* Pointer to array of loaded sides */
 static line_t **LineArrayBuffer;	/* Pointer to array of line_t pointers used by sectors */
-static Word PreLoadTable[] = {
+static const Word PreLoadTable[] = {
 	rSPR_ZOMBIE,			/* Zombiemen */
 	rSPR_SHOTGUY,			/* Shotgun guys */
 	rSPR_IMP,				/* Imps */
@@ -53,7 +53,6 @@ static Word PreLoadTable[] = {
 	rSPR_ARMORBONUS,		/* Armor bonus */
 	rSPR_BLUD,				/* Blood from bullet hit */
 	rSPR_PUFF,				/* Gun sparks on wall */
-	-1
 };
 
 seg_t *segs;				/* Pointer to array of loaded segs */
@@ -160,7 +159,7 @@ static void LoadSideDefs(Word lump)
 		sd->midtexture = (Word)D3DO_ReadBE32(raw + 16);
 		{
 			uint32_t sector = D3DO_ReadBE32(raw + 20);
-			if (sector >= count || sector >= (uint32_t)numsectors)
+			if (sector >= (uint32_t)numsectors)
 				sd->sector = NULL;
 			else
 				sd->sector = &sectors[sector];
@@ -331,9 +330,13 @@ static void LoadBlockMap(Word lump)
 	BlockMapOrgY = (Fixed)(int32_t)D3DO_ReadBE32(raw + 4);
 	BlockMapWidth = D3DO_ReadBE32(raw + 8);
 	BlockMapHeight = D3DO_ReadBE32(raw + 12);
+
+	if (BlockMapWidth == 0 || BlockMapHeight == 0 ||
+		BlockMapWidth > UINT32_MAX / BlockMapHeight)
+		return;
 	entries = BlockMapWidth * BlockMapHeight;
 
-	if (entries == 0 || 16u + entries * 4u > size)
+	if (entries > (size - 16u) / 4u)
 		return;
 
 	numLineListEntries =
@@ -344,30 +347,29 @@ static void LoadBlockMap(Word lump)
 		(size_t)entries * sizeof(*BlockMapLines));
 
 	D3DO_BlockMapLineStorage = (line_t **)AllocAPointer(
-		(size_t)numLineListEntries * sizeof(*D3DO_BlockMapLineStorage));
+		((size_t)numLineListEntries + 1u) * sizeof(*D3DO_BlockMapLineStorage));
+	D3DO_BlockMapLineStorage[numLineListEntries] = NULL;
 
 	{
-		uint32_t k;
-		uint32_t storage = 0;
-
 		for (i = 0; i < entries; ++i) {
 			uint32_t lineListByteOffset =
 				D3DO_ReadBE32(raw + 16u + i * 4u);
+			uint32_t lineListWordOffset = lineListByteOffset / 4u;
 			uint32_t lineListIdx;
 
-			lineListIdx =
-				(lineListByteOffset / 4u) -
-				lineListEntriesStartU32Idx;
+			if (lineListWordOffset < lineListEntriesStartU32Idx) {
+				BlockMapLines[i] = &D3DO_BlockMapLineStorage[numLineListEntries];
+				continue;
+			}
+			lineListIdx = lineListWordOffset - lineListEntriesStartU32Idx;
 
 			if (lineListIdx >= numLineListEntries) {
-				BlockMapLines[i] = NULL;
+				BlockMapLines[i] = &D3DO_BlockMapLineStorage[numLineListEntries];
 				continue;
 			}
 
 			BlockMapLines[i] =
 				D3DO_BlockMapLineStorage + lineListIdx;
-
-			(void)k;
 		}
 
 		/* Convert the serialized line numbers to native pointers. */
@@ -435,11 +437,12 @@ static void LoadSegs(Word lump)
 
 		li->linedef = &lines[line];
 		li->sidedef = li->linedef->SidePtr[side & 1u];
-		li->frontsector = li->sidedef->sector;
+		li->frontsector = li->sidedef ? li->sidedef->sector : NULL;
 
-		if (li->linedef->flags & ML_TWOSIDED)
-			li->backsector =
-				li->linedef->SidePtr[(side ^ 1u) & 1u]->sector;
+		if (li->linedef->flags & ML_TWOSIDED) {
+			side_t *backSide = li->linedef->SidePtr[(side ^ 1u) & 1u];
+			li->backsector = backSide ? backSide->sector : NULL;
+		}
 
 		if (li->linedef->v1.x == li->v1.x &&
 			li->linedef->v1.y == li->v1.y)
@@ -711,9 +714,18 @@ static void PreloadWalls(void)
 {
 	Word i;				/* Index */
 	texture_t *TexPtr;
-	Boolean TextureLoadFlags[100];		/* Which textures should I load? */
+	Word FlagCount;
+	Boolean *TextureLoadFlags;		/* Which textures should I load? */
 
-    memset(TextureLoadFlags,0,sizeof(TextureLoadFlags));		/* Set to zilch */
+	FlagCount = (NumTextures > NumFlats) ? NumTextures : NumFlats;
+	if (!FlagCount) {
+		FlagCount = 1;
+	}
+	TextureLoadFlags = (Boolean *)AllocAPointer((size_t)FlagCount * sizeof(Boolean));
+	if (!TextureLoadFlags) {
+		return;
+	}
+	memset(TextureLoadFlags, 0, (size_t)FlagCount * sizeof(Boolean));		/* Set to zilch */
 
 	i = numsides;		/* How many side do I have? */
 	if (i) {
@@ -744,8 +756,10 @@ static void PreloadWalls(void)
 	if (i) {
 		do {
 			--i;
-			if (TextureLoadFlags[SwitchList[i]]) {		/* Found a switch? */
-				TextureLoadFlags[SwitchList[i^1]] = TRUE;	/* Get the alternate */
+			if (SwitchList[i] < NumTextures && TextureLoadFlags[SwitchList[i]]) {		/* Found a switch? */
+				if (SwitchList[i^1] < NumTextures) {
+					TextureLoadFlags[SwitchList[i^1]] = TRUE;	/* Get the alternate */
+				}
 			}
 		} while (i);	/* Any more? */
 	}
@@ -754,16 +768,18 @@ static void PreloadWalls(void)
 	
 	i = 0;			/* Init index */
 	TexPtr = TextureInfo;		/* Init texture table */
-	do {
-		if (TextureLoadFlags[i]) {	/* Load it in? */
-			TexPtr->data = LoadAResourceHandle(i+FirstTexture);	/* Get it */
-		}
-		++TexPtr;
-	} while (++i<NumTextures);
+	if (NumTextures) {
+		do {
+			if (TextureLoadFlags[i]) {	/* Load it in? */
+				TexPtr->data = LoadAResourceHandle(i+FirstTexture);	/* Get it */
+			}
+			++TexPtr;
+		} while (++i<NumTextures);
+	}
 
 	/* Now scan for the flats */
 	
-	memset(TextureLoadFlags,0,sizeof(TextureLoadFlags));		/* Set to zilch */
+	memset(TextureLoadFlags, 0, (size_t)FlagCount * sizeof(Boolean));		/* Set to zilch */
 	i = numsectors;
 	if (i) {
 		Word Tex;		/* Temp */
@@ -771,7 +787,9 @@ static void PreloadWalls(void)
 
 		sd = sectors;		/* Init the pointer */
 		do {
-			TextureLoadFlags[sd->FloorPic] = TRUE;	/* Load it in */
+			if (sd->FloorPic < NumFlats) {
+				TextureLoadFlags[sd->FloorPic] = TRUE;	/* Load it in */
+			}
 			Tex = sd->CeilingPic;
 			if (Tex<NumFlats) {		/* Make sure it's ok */
 				TextureLoadFlags[Tex] = TRUE;
@@ -785,7 +803,8 @@ static void PreloadWalls(void)
 		Word j;
 		sd = FlatAnims;
 		do {
-			if (TextureLoadFlags[sd->LastPicNum]) {
+			if (sd->LastPicNum < NumFlats && sd->BasePic <= sd->LastPicNum &&
+				TextureLoadFlags[sd->LastPicNum]) {
 				j = sd->BasePic;
 				do {
 					TextureLoadFlags[j] = TRUE;
@@ -796,18 +815,19 @@ static void PreloadWalls(void)
 	}
 	
 	i = 0;			/* Init index */
-	do {
-		if (TextureLoadFlags[i]) {	/* Load it in? */
-			FlatInfo[i] = LoadAResourceHandle(i+FirstFlat);	/* Get it */
-		}
-	} while (++i<NumFlats);
+	if (NumFlats) {
+		do {
+			if (TextureLoadFlags[i]) {	/* Load it in? */
+				FlatInfo[i] = LoadAResourceHandle(i+FirstFlat);	/* Get it */
+			}
+		} while (++i<NumFlats);
+	}
+	DeallocAPointer(TextureLoadFlags);
 	memcpy(FlatTranslation,FlatInfo,sizeof(Byte *)*NumFlats);
-	i = 0;
-	do {
+	for (i = 0; i < sizeof(PreLoadTable) / sizeof(PreLoadTable[0]); ++i) {
 		LoadAResourceHandle(PreLoadTable[i]);
 		ReleaseAResource(PreLoadTable[i]);
-		++i;
-	} while (PreLoadTable[i] != 0xFFFFu);
+	}
 }
 
 /**********************************
@@ -859,7 +879,7 @@ void SetupLevel(Word map)
 		vertexes = (vertex_t *)AllocAPointer(
 			(size_t)vertexCount * sizeof(*vertexes));
 
-		if (rawVertexes) {
+		if (rawVertexes && vertexes) {
 			for (vertexIndex = 0;
 				 vertexIndex < vertexCount;
 				 ++vertexIndex, rawVertexes += 8) {
@@ -877,6 +897,8 @@ void SetupLevel(Word map)
 	LoadSegs(lumpnum+ML_SEGS);		/* Needs vertexes,lines,sides */
 	LoadSubsectors(lumpnum+ML_SSECTORS);	/* Needs sectors and segs and sides */
 	LoadNodes(lumpnum+ML_NODES);		/* Needs subsectors */
+	DeallocAPointer(vertexes);
+	vertexes = NULL;
 	KillAResource(lumpnum+ML_VERTEXES);		/* Release the map vertexes */
 	RejectMatrix = (Byte *)LoadAResource(lumpnum+ML_REJECT);	/* Get the reject matrix */
 	GroupLines();			/* Final last minute data arranging */
@@ -912,6 +934,7 @@ void ReleaseMapMemory(void)
 	DeallocAPointer(D3DO_NodesBuffer); D3DO_NodesBuffer=0;	/* Release the native BSP tree */
 	KillAResource(LoadedLevel+ML_REJECT);	/* Release the quick reject matrix */	
 	DeallocAPointer(LineArrayBuffer);
+	LineArrayBuffer = 0;
 	sectors = 0;		/* Zap the pointers */
 	sides = 0;			/* May cause a memory fault, but this will aid in debugging! */
 	lines = 0;

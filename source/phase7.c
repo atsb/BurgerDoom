@@ -46,7 +46,7 @@ static void MapPlane(Word x2,Word y)
 	xstep = ((Fixed)distance*basexscale)>>4;
 	ystep = ((Fixed)distance*baseyscale)>>4;
 
-	length = lightcoef/(Fixed)distance - lightsub;
+	length = distance ? (lightcoef/(Fixed)distance - lightsub) : lightmax;
 	if (length < lightmin) {
 		length = lightmin;
 	}
@@ -73,6 +73,9 @@ void DrawVisPlane(visplane_t *p)
 	Word oldtop;
 	register Word *open;
 
+	if (!p || !p->PicHandle || !*p->PicHandle) {
+		return;
+	}
 	PlaneSource = (Byte *)*p->PicHandle;	/* Get the base shape index */
 	x = p->height;
 	if ((int32_t)x < 0) {

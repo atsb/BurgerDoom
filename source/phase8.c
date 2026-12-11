@@ -204,6 +204,9 @@ void DrawVisSprite(vissprite_t *vis)
 	if (x2>=(int)ScreenWidth) {
 		x2 = ScreenWidth-1;
 	}
+	if (x1 > x2) {
+		return;
+	}
 	scalefrac = vis->yscale;	/* Get the Z scale */
 	
 	Clipped = FALSE;		/* Assume I don't clip */
@@ -213,7 +216,7 @@ void DrawVisSprite(vissprite_t *vis)
 
 
 	ds = lastwallcmd;
-	do {
+	if (ds != viswalls) do {
 		--ds;			/* Point to the next wall command */
 		
 		/* determine if the drawseg obscures the sprite */

@@ -1,5 +1,5 @@
 #include "Doom.h"
-#include <String.h>
+#include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -254,10 +254,11 @@ Word G_PlayDemoPtr(Word *demo)
 	rawSkill = ReadDemoHeaderWord(demo);
 	map = ReadDemoHeaderWord(demo + 1);
 
-	if (rawSkill > (Word)sk_nightmare || map < 1 || map > 26) {
+	if (rawSkill > (Word)sk_nightmare || map < 1 || map > 24) {
 		fprintf(stderr,
 			"DOOM3DO: refusing demo with invalid header skill=%u map=%u\n",
 			(unsigned)rawSkill, (unsigned)map);
+		DemoEndPtr = 0;
 		return ga_completed;
 	}
 
@@ -267,6 +268,7 @@ Word G_PlayDemoPtr(Word *demo)
 	DemoPlayback = TRUE;
 	exit = MiniLoop(P_Start,P_Stop,P_Ticker,P_Drawer);
 	DemoPlayback = FALSE;
+	DemoEndPtr = 0;
 	return exit;
 }
 
@@ -337,6 +339,9 @@ int G_RecordDemoToFile(const char *filename)
 	fp = fopen(filename, "wb");
 	if (!fp) {
 		fprintf(stderr, "DOOM3DO: unable to write demo '%s'\n", filename);
+		DeallocAPointer(Dest);
+		DemoBuffer = 0;
+		DemoDataPtr = 0;
 		return -1;
 	}
 
@@ -344,9 +349,15 @@ int G_RecordDemoToFile(const char *filename)
 	if (fwrite((const void *)Dest, 1, bytes, fp) != bytes) {
 		fprintf(stderr, "DOOM3DO: short write while saving demo '%s'\n", filename);
 		fclose(fp);
+		DeallocAPointer(Dest);
+		DemoBuffer = 0;
+		DemoDataPtr = 0;
 		return -1;
 	}
 	fclose(fp);
+	DeallocAPointer(Dest);
+	DemoBuffer = 0;
+	DemoDataPtr = 0;
 
 	fprintf(stderr, "DOOM3DO: saved demo '%s' (%u bytes, %u commands)\n",
 		filename, (unsigned)bytes,
@@ -402,7 +413,9 @@ int G_PlayDemoFile(const char *filename)
 
 	fprintf(stderr, "DOOM3DO: playing demo '%s' (%ld bytes)\n", filename, length);
 	fflush(stderr);
+	DemoEndPtr = (Word *)data + ((size_t)length / sizeof(Word));
 	exit = G_PlayDemoPtr((Word *)data);
+	DemoEndPtr = 0;
 	free(data);
 	return (exit == ga_exitdemo || exit == ga_completed) ? 0 : (int)exit;
 }

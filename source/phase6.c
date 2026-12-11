@@ -49,7 +49,7 @@ static void DrawTexture(drawtex_t *tex)
 	LongWord frac;
 
 	Run = (tex->topheight-tex->bottomheight)>>HEIGHTBITS;	/* Source image height */
-	if ((int)Run<=0) {		/* Invalid? */
+	if ((int)Run<=0 || !tex->data || !tex->height || !tex->width) {		/* Invalid? */
 		return;
 	}
 	top = CenterY-((tx_scale*tex->topheight)>>(HEIGHTBITS+SCALEBITS));	/* Screen Y */
@@ -92,23 +92,34 @@ static void DrawSeg(viswall_t *segl)
 			
 		if (ActionBits&AC_TOPTEXTURE) {		/* Is there a top wall? */
 			texture_t *tex;
-			toptex.topheight = segl->t_topheight;	/* Init the top texture */
-			toptex.bottomheight = segl->t_bottomheight;
-			toptex.texturemid = segl->t_texturemid;
 			tex = segl->t_texture;
-			toptex.width = tex->width;
-			toptex.height = tex->height;
-			toptex.data = (Byte *)*tex->data;
+			if (tex && tex->data && *tex->data) {
+				toptex.topheight = segl->t_topheight;	/* Init the top texture */
+				toptex.bottomheight = segl->t_bottomheight;
+				toptex.texturemid = segl->t_texturemid;
+				toptex.width = tex->width;
+				toptex.height = tex->height;
+				toptex.data = (Byte *)*tex->data;
+			} else {
+				ActionBits &= ~AC_TOPTEXTURE;
+			}
 		}
 		if (ActionBits&AC_BOTTOMTEXTURE) {	/* Is there a bottom wall? */
 			texture_t *tex;
-			bottomtex.topheight = segl->b_topheight;
-			bottomtex.bottomheight = segl->b_bottomheight;
-			bottomtex.texturemid = segl->b_texturemid;
 			tex = segl->b_texture;
-			bottomtex.width = tex->width;
-			bottomtex.height = tex->height;
-			bottomtex.data = (Byte *)*tex->data;
+			if (tex && tex->data && *tex->data) {
+				bottomtex.topheight = segl->b_topheight;
+				bottomtex.bottomheight = segl->b_bottomheight;
+				bottomtex.texturemid = segl->b_texturemid;
+				bottomtex.width = tex->width;
+				bottomtex.height = tex->height;
+				bottomtex.data = (Byte *)*tex->data;
+			} else {
+				ActionBits &= ~AC_BOTTOMTEXTURE;
+			}
+		}
+		if (!(ActionBits & (AC_TOPTEXTURE|AC_BOTTOMTEXTURE))) {
+			return;
 		}
 		_scalefrac = segl->LeftScale;		/* Init the scale fraction */
 		
@@ -123,7 +134,7 @@ static void DrawSeg(viswall_t *segl)
 /* Calculate texture offset into shape */
 
 			tx_texturecolumn = (segl->offset-IMFixMul(
-				finetangent[(segl->CenterAngle+xtoviewangle[x])>>ANGLETOFINESHIFT],
+				finetangent[((segl->CenterAngle+xtoviewangle[x])>>ANGLETOFINESHIFT)&((FINEANGLES/2)-1)],
 				segl->distance))>>FRACBITS;
 			tx_scale = scale;			/* 0-0x1FFF */
 			{
@@ -182,6 +193,9 @@ static visplane_t *FindPlane(visplane_t *check,Fixed height,void **PicHandle,int
 	
 /* make a new plane */
 	
+	if (lastvisplane >= &visplanes[MAXVISPLANES]) {
+		return 0;
+	}
 	check = lastvisplane;
 	++lastvisplane;
 	check->height = height;		/* Init all the vars in the visplane */
@@ -255,10 +269,14 @@ static void SegLoop(viswall_t *segl)
 					FloorPlane = FindPlane(FloorPlane,segl->floorheight,
 						segl->FloorPic,x,segl->RightX,segl->seglightlevel);
 				}
-				if (top) {
-					--top;
+				if (FloorPlane) {
+					if (top) {
+						--top;
+					}
+					FloorPlane->open[x] = (top<<8)+bottom;	/* Set the new vertical span */
+				} else {
+					FloorPlane = visplanes;
 				}
-				FloorPlane->open[x] = (top<<8)+bottom;	/* Set the new vertical span */
 			}
 		}
 
@@ -276,10 +294,14 @@ static void SegLoop(viswall_t *segl)
 					CeilingPlane = FindPlane(CeilingPlane,segl->ceilingheight,
 						segl->CeilingPic,x,segl->RightX,segl->seglightlevel);
 				}
-				if (top) {
-					--top;
+				if (CeilingPlane) {
+					if (top) {
+						--top;
+					}
+					CeilingPlane->open[x] = (top<<8)+bottom;		/* Set the vertical span */
+				} else {
+					CeilingPlane = visplanes;
 				}
-				CeilingPlane->open[x] = (top<<8)+bottom;		/* Set the vertical span */
 			}
 		}
 

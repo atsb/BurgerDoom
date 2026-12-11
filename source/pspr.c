@@ -416,7 +416,7 @@ void A_Punch(player_t *player,pspdef_t *psp)
 void A_Saw(player_t *player,pspdef_t *psp)
 {
 	angle_t angle;		/* Angle of attack */
-	long testangle;		/* Must be SIGNED! */
+	Long testangle;		/* Must be SIGNED 32-bit! */
 	Word damage;
 	mobj_t *mo,*target;
 
@@ -439,8 +439,8 @@ void A_Saw(player_t *player,pspdef_t *psp)
 /* to those who like more gore */
 
 	angle = PointToAngle(mo->x,mo->y,target->x,target->y);	/* Get the angle */
-	testangle = angle-mo->angle;
-	if (testangle > ANG180) {		/* Handle the chainsaw jiggle */
+	testangle = (Long)(angle-mo->angle);
+	if ((angle_t)testangle > ANG180) {		/* Handle the chainsaw jiggle */
 		if (testangle < (-(ANG90/20))) {
 			mo->angle = angle + (ANG90/21);
 		} else {

@@ -1,0 +1,256 @@
+name: Build BurgerDoom (Windows, macOS, Linux)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+env:
+  WILDMIDI_TAG: wildmidi-0.5.0
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SDL3
+        id: sdl
+        uses: libsdl-org/setup-sdl@main
+        with:
+          version: 3-latest
+
+      - name: Cache WildMidi
+        id: cache-wildmidi
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/wildmidi-install
+          key: wildmidi-${{ env.WILDMIDI_TAG }}-windows-x64
+
+      - name: Build WildMidi ${{ env.WILDMIDI_TAG }}
+        if: steps.cache-wildmidi.outputs.cache-hit != 'true'
+        run: |
+          $src = Join-Path $env:RUNNER_TEMP "wildmidi-src"
+          $bld = Join-Path $env:RUNNER_TEMP "wildmidi-build"
+          $inst = Join-Path $env:RUNNER_TEMP "wildmidi-install"
+          git clone --depth 1 --branch "${{ env.WILDMIDI_TAG }}" https://github.com/Mindwerks/wildmidi.git "$src"
+          cmake -S "$src" -B "$bld" -A x64 `
+            -DWANT_PLAYER=OFF `
+            -DBUILD_SHARED_LIBS=ON `
+            -DWANT_STATIC=OFF
+          cmake --build "$bld" --config Release --parallel
+          cmake --install "$bld" --config Release --prefix "$inst"
+
+      - name: Configure BurgerDoom
+        run: |
+          $wildmidi = Join-Path $env:RUNNER_TEMP "wildmidi-install"
+          cmake -S . -B build -A x64 `
+            -DSDL3_ROOT="${{ steps.sdl.outputs.prefix }}" `
+            -DWILDMIDI_ROOT="$wildmidi"
+
+      - name: Build BurgerDoom
+        run: cmake --build build --config Release --parallel
+
+      - name: Package Windows ZIP
+        run: |
+          Push-Location build
+          cpack -C Release -G ZIP
+          Pop-Location
+          $zip = Get-ChildItem build\DOOM3DO-*-win64.zip | Select-Object -First 1
+          if (-not $zip) { throw "Expected Windows CPack ZIP was not created" }
+          Write-Host "Packaged: $($zip.FullName)"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $entries = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName).Entries | ForEach-Object { $_.FullName }
+          $entries | ForEach-Object { Write-Host "  $_" }
+          foreach ($req in @("doom3do.exe", "SDL3.dll", "doom3do.vert", "doom3do.frag")) {
+            if (-not ($entries | Where-Object { $_ -like "*$req" })) {
+              throw "Missing required file '$req' in Windows package"
+            }
+          }
+          if (-not ($entries | Where-Object { $_ -match "(?i)wildmidi.*\.dll$" })) {
+            throw "Missing WildMidi runtime DLL in Windows package"
+          }
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BurgerDoom-Windows-x64
+          path: build/DOOM3DO-*-win64.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS (.app / DMG)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SDL3
+        id: sdl
+        uses: libsdl-org/setup-sdl@main
+        with:
+          version: 3-latest
+
+      - name: Detect macOS target architecture(s)
+        id: arch
+        run: |
+          SDL_BIN=$(find "${{ steps.sdl.outputs.prefix }}" \( -name "SDL3" -path "*/SDL3.framework/*" -o -name "libSDL3*.dylib" \) -type f | head -n 1)
+          echo "Detected SDL3 binary: ${SDL_BIN}"
+          if [ -n "${SDL_BIN}" ] && lipo -info "${SDL_BIN}" 2>/dev/null | grep -q "x86_64" && lipo -info "${SDL_BIN}" 2>/dev/null | grep -q "arm64"; then
+            echo "archs=arm64;x86_64" >> "$GITHUB_OUTPUT"
+            echo "cache_key=universal" >> "$GITHUB_OUTPUT"
+          else
+            echo "archs=arm64" >> "$GITHUB_OUTPUT"
+            echo "cache_key=arm64" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache WildMidi
+        id: cache-wildmidi
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/wildmidi-install
+          key: wildmidi-${{ env.WILDMIDI_TAG }}-macos-${{ steps.arch.outputs.cache_key }}
+
+      - name: Build WildMidi ${{ env.WILDMIDI_TAG }}
+        if: steps.cache-wildmidi.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "${{ env.WILDMIDI_TAG }}" https://github.com/Mindwerks/wildmidi.git "${RUNNER_TEMP}/wildmidi-src"
+          cmake -S "${RUNNER_TEMP}/wildmidi-src" -B "${RUNNER_TEMP}/wildmidi-build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_OSX_ARCHITECTURES="${{ steps.arch.outputs.archs }}" \
+            -DCMAKE_MACOSX_RPATH=ON \
+            -DWANT_PLAYER=OFF \
+            -DBUILD_SHARED_LIBS=ON \
+            -DWANT_STATIC=OFF
+          cmake --build "${RUNNER_TEMP}/wildmidi-build" --parallel
+          cmake --install "${RUNNER_TEMP}/wildmidi-build" --prefix "${RUNNER_TEMP}/wildmidi-install"
+
+      - name: Configure BurgerDoom
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_OSX_ARCHITECTURES="${{ steps.arch.outputs.archs }}" \
+            -DSDL3_ROOT="${{ steps.sdl.outputs.prefix }}" \
+            -DWILDMIDI_ROOT="${RUNNER_TEMP}/wildmidi-install"
+
+      - name: Build BurgerDoom (.app bundle)
+        run: cmake --build build --parallel
+
+      - name: Verify macOS .app bundle compliance
+        run: |
+          APP="build/DOOM3DO.app"
+          test -d "${APP}"
+          test -x "${APP}/Contents/MacOS/DOOM3DO"
+          plutil -lint "${APP}/Contents/Info.plist"
+
+          echo "=== Resources ==="
+          ls -la "${APP}/Contents/Resources"
+          ls -la "${APP}/Contents/Resources/shaders"
+          test -f "${APP}/Contents/Resources/DOOM3DO.icns"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "${APP}/Contents/Info.plist" | grep -q "DOOM3DO.icns"
+          test -f "${APP}/Contents/Resources/shaders/doom3do.vert"
+          test -f "${APP}/Contents/Resources/shaders/doom3do.frag"
+
+          echo "=== Frameworks ==="
+          ls -la "${APP}/Contents/Frameworks"
+          ls "${APP}/Contents/Frameworks" | grep -E "SDL3\.framework|libSDL3.*\.dylib"
+          ls "${APP}/Contents/Frameworks" | grep -E "libWildMidi.*\.dylib"
+
+          echo "=== Mach-O dependencies ==="
+          otool -L "${APP}/Contents/MacOS/DOOM3DO"
+          if otool -L "${APP}/Contents/MacOS/DOOM3DO" | tail -n +2 | awk '{print $1}' | grep -Ev '^(/usr/lib/|/System/Library/|@rpath/)'; then
+            echo "ERROR: External non-system library reference found!"
+            exit 1
+          fi
+
+          echo "=== Code signature ==="
+          codesign --verify --deep --strict --verbose=2 "${APP}"
+
+      - name: Package macOS DMG
+        run: |
+          cd build
+          cpack -G DragNDrop
+          ls -lh DOOM3DO-*-macOS.dmg
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BurgerDoom-macOS
+          path: build/DOOM3DO-*-macOS.dmg
+          if-no-files-found: error
+
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SDL3
+        id: sdl
+        uses: libsdl-org/setup-sdl@main
+        with:
+          version: 3-latest
+          install-linux-dependencies: true
+
+      - name: Cache WildMidi
+        id: cache-wildmidi
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/wildmidi-install
+          key: wildmidi-${{ env.WILDMIDI_TAG }}-linux-x64
+
+      - name: Build WildMidi ${{ env.WILDMIDI_TAG }}
+        if: steps.cache-wildmidi.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "${{ env.WILDMIDI_TAG }}" https://github.com/Mindwerks/wildmidi.git "${RUNNER_TEMP}/wildmidi-src"
+          cmake -S "${RUNNER_TEMP}/wildmidi-src" -B "${RUNNER_TEMP}/wildmidi-build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWANT_PLAYER=OFF \
+            -DBUILD_SHARED_LIBS=ON \
+            -DWANT_STATIC=OFF
+          cmake --build "${RUNNER_TEMP}/wildmidi-build" --parallel
+          cmake --install "${RUNNER_TEMP}/wildmidi-build" --prefix "${RUNNER_TEMP}/wildmidi-install"
+
+      - name: Configure BurgerDoom
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDOOM3DO_BUNDLE_LINUX_DEPS=ON \
+            -DSDL3_ROOT="${{ steps.sdl.outputs.prefix }}" \
+            -DWILDMIDI_ROOT="${RUNNER_TEMP}/wildmidi-install"
+
+      - name: Build BurgerDoom
+        run: cmake --build build --parallel
+
+      - name: Package Linux TGZ
+        run: |
+          cd build
+          cpack -G TGZ
+          TGZ=$(ls DOOM3DO-*-Linux.tar.gz | head -n 1)
+          echo "Packaged: ${TGZ}"
+          tar -tzf "${TGZ}"
+          tar -tzf "${TGZ}" | grep -q "bin/doom3do"
+          tar -tzf "${TGZ}" | grep -q "bin/shaders/doom3do.vert"
+          tar -tzf "${TGZ}" | grep -q "bin/shaders/doom3do.frag"
+          tar -tzf "${TGZ}" | grep -q "libWildMidi\.so"
+          tar -tzf "${TGZ}" | grep -q "libSDL3\.so"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BurgerDoom-Linux-x64
+          path: build/DOOM3DO-*-Linux.tar.gz
+          if-no-files-found: error

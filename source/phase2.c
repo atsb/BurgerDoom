@@ -138,6 +138,9 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 	Fixed b_floorheight, b_ceilingheight;
 
 	CurWallPtr = lastwallcmd;		/* Get the first wall pointer */
+	if (CurWallPtr >= &viswalls[MAXWALLCMDS]) {
+		return;
+	}
 	lastwallcmd = CurWallPtr+1;		/* Inc my pointer */
 	CurWallPtr->LeftX = LeftX;		/* Set the edges of the visible wall */
 	CurWallPtr->RightX = RightX;	/* Right is inclusive! */
@@ -159,8 +162,9 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 	
 	/* Set the floor and ceiling shape handles */
 	
-	CurWallPtr->FloorPic = FlatTranslation[FrontSecPtr->FloorPic];	/* Store the floor shape */
-	if (f_ceilingpic == -1) {
+	CurWallPtr->FloorPic = (FrontSecPtr->FloorPic < NumFlats) ?
+		FlatTranslation[FrontSecPtr->FloorPic] : 0;	/* Store the floor shape */
+	if (f_ceilingpic == (Word)-1 || f_ceilingpic >= NumFlats) {
 		CurWallPtr->CeilingPic = 0;		/* Set a null handle */
 	} else {
 		CurWallPtr->CeilingPic = FlatTranslation[f_ceilingpic];	/* Normal image */
@@ -208,55 +212,73 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 
 	if (BackSecPtr == &emptysector) {		/* Bogus back sector? */
 		int t_texturemid;
-		CurWallPtr->t_texture = TextureTranslation[SidePtr->midtexture];
-		if (LineFlags & ML_DONTPEGBOTTOM) {	/* bottom of texture at bottom */
-			t_texturemid = f_floorheight + (CurWallPtr->t_texture->height << FRACBITS);
+		texture_t *midTex = (SidePtr->midtexture < NumTextures) ?
+			TextureTranslation[SidePtr->midtexture] : 0;
+		CurWallPtr->t_texture = midTex;
+		if (midTex && midTex->data) {
+			if (LineFlags & ML_DONTPEGBOTTOM) {	/* bottom of texture at bottom */
+				t_texturemid = f_floorheight + (midTex->height << FRACBITS);
+			} else {
+				t_texturemid = f_ceilingheight;		/* top of texture at top */
+			}
+			t_texturemid += SidePtr->rowoffset;	/* Add texture anchor offset */
+			CurWallPtr->t_texturemid = t_texturemid;	/* Save the top texture anchor var */
+			CurWallPtr->t_bottomheight = f_floorheight>>FIXEDTOHEIGHT;
+			actionbits |= (AC_TOPTEXTURE|AC_SOLIDSIL);	/* Draw the middle texture only */
 		} else {
-			t_texturemid = f_ceilingheight;		/* top of texture at top */
+			actionbits |= AC_SOLIDSIL;
 		}
-		t_texturemid += SidePtr->rowoffset;	/* Add texture anchor offset */
-		CurWallPtr->t_texturemid = t_texturemid;	/* Save the top texture anchor var */
-		CurWallPtr->t_bottomheight = f_floorheight>>FIXEDTOHEIGHT;
-		actionbits |= (AC_TOPTEXTURE|AC_SOLIDSIL);	/* Draw the middle texture only */
 	} else {
 
 /* Two sided lines are more tricky since I may be able to see through it */
 
 		if (b_floorheight > f_floorheight) {	/* Is the bottom wall texture visible? */
 			int b_texturemid;
+			texture_t *botTex = (SidePtr->bottomtexture < NumTextures) ?
+				TextureTranslation[SidePtr->bottomtexture] : 0;
 				
 			/* Draw the bottom texture */
 			
-			CurWallPtr->b_texture = TextureTranslation[SidePtr->bottomtexture];
-			if (LineFlags & ML_DONTPEGBOTTOM) {
-				b_texturemid = f_ceilingheight; /* bottom of texture at bottom */
-			} else {								  
-				b_texturemid = b_floorheight;	/* Top of texture at top */
-			}
-			b_texturemid += SidePtr->rowoffset;	/* Add the adjustment */
-
-			CurWallPtr->b_texturemid = b_texturemid;
+			CurWallPtr->b_texture = botTex;
 			CurWallPtr->b_topheight = CurWallPtr->floornewheight = b_floorheight>>FIXEDTOHEIGHT;
 			CurWallPtr->b_bottomheight = f_floorheight>>FIXEDTOHEIGHT;
-			actionbits |= AC_NEWFLOOR|AC_BOTTOMTEXTURE;	/* Generate a floor and bottom wall texture */
+			if (botTex && botTex->data) {
+				if (LineFlags & ML_DONTPEGBOTTOM) {
+					b_texturemid = f_ceilingheight; /* bottom of texture at bottom */
+				} else {								  
+					b_texturemid = b_floorheight;	/* Top of texture at top */
+				}
+				b_texturemid += SidePtr->rowoffset;	/* Add the adjustment */
+
+				CurWallPtr->b_texturemid = b_texturemid;
+				actionbits |= AC_NEWFLOOR|AC_BOTTOMTEXTURE;	/* Generate a floor and bottom wall texture */
+			} else {
+				actionbits |= AC_NEWFLOOR;
+			}
 		}
 
 
 		if (b_ceilingheight < f_ceilingheight && (f_ceilingpic != -1 || b_ceilingpic != -1)) {	/* Ceiling wall without sky */
 			int t_texturemid;
+			texture_t *topTex = (SidePtr->toptexture < NumTextures) ?
+				TextureTranslation[SidePtr->toptexture] : 0;
 			
 		/* Draw the top texture */
 			
-			CurWallPtr->t_texture = TextureTranslation[SidePtr->toptexture];
-			if (LineFlags & ML_DONTPEGTOP) {
-				t_texturemid = f_ceilingheight;	// top of texture at top
-			} else {
-				t_texturemid = b_ceilingheight + (CurWallPtr->t_texture->height<<FRACBITS);
-			}
-			t_texturemid += SidePtr->rowoffset;	/* Anchor the top texture */
-			CurWallPtr->t_texturemid = t_texturemid;	/* Save the top texture anchor var */
+			CurWallPtr->t_texture = topTex;
 			CurWallPtr->t_bottomheight = CurWallPtr->ceilingnewheight = b_ceilingheight>>FIXEDTOHEIGHT;
-			actionbits |= AC_NEWCEILING|AC_TOPTEXTURE;		/* Generate the top texture */
+			if (topTex && topTex->data) {
+				if (LineFlags & ML_DONTPEGTOP) {
+					t_texturemid = f_ceilingheight;	// top of texture at top
+				} else {
+					t_texturemid = b_ceilingheight + (topTex->height<<FRACBITS);
+				}
+				t_texturemid += SidePtr->rowoffset;	/* Anchor the top texture */
+				CurWallPtr->t_texturemid = t_texturemid;	/* Save the top texture anchor var */
+				actionbits |= AC_NEWCEILING|AC_TOPTEXTURE;		/* Generate the top texture */
+			} else {
+				actionbits |= AC_NEWCEILING;
+			}
 		}
 		
 		/* Check if this wall is solid (This is for sprite clipping) */
@@ -268,17 +290,21 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 			width = (RightX-LeftX+1);		/* Get width of opening */
 			if ( (b_floorheight > 0 && b_floorheight > f_floorheight) ||
 				(f_floorheight < 0 && f_floorheight > b_floorheight) ) {
-				actionbits |= AC_BOTTOMSIL;		/* There is a mask on the bottom */
-				CurWallPtr->BottomSil = lastopening - LeftX;
-				lastopening += width;
+				if (lastopening + width <= &openings[MAXOPENINGS]) {
+					actionbits |= AC_BOTTOMSIL;		/* There is a mask on the bottom */
+					CurWallPtr->BottomSil = lastopening - LeftX;
+					lastopening += width;
+				}
 			}
 			
 			if (f_ceilingpic != -1 || b_ceilingpic != -1) {	/* Only if no sky */
 				if ( (b_ceilingheight <= 0 && b_ceilingheight < f_ceilingheight) ||
 					(f_ceilingheight > 0 && b_ceilingheight > f_ceilingheight) ) {	/* Top sil? */
-					actionbits |= AC_TOPSIL;		/* There is a mask on the bottom */
-					CurWallPtr->TopSil = lastopening - LeftX;
-					lastopening += width;
+					if (lastopening + width <= &openings[MAXOPENINGS]) {
+						actionbits |= AC_TOPSIL;		/* There is a mask on the bottom */
+						CurWallPtr->TopSil = lastopening - LeftX;
+						lastopening += width;
+					}
 				}
 			}
 		}
@@ -290,6 +316,8 @@ void WallPrep(Word LeftX,Word RightX,seg_t *LineSeg,angle_t LeftAngle)
 		if (f_lightlevel > 240) {
 			f_lightlevel = 240;
 		}
+	} else if (f_lightlevel > 255) {
+		f_lightlevel = 255;
 	}
 	CurWallPtr->seglightlevel = f_lightlevel;	/* Save the light level */
 	CurWallPtr->offset = SidePtr->textureoffset+LineSeg->offset;	/* Texture anchor X */

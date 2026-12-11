@@ -1,5 +1,5 @@
 #include "Doom.h"
-#include <String.h>
+#include <string.h>
 #include <stdio.h>
 
 #define	KVALX	232
@@ -69,7 +69,7 @@ static void IN_LoadCustomMapNames(void)
 	}
 	CustomMapNamesLoaded = TRUE;
 
-	File = fopen("MAPNAMES.TXT", "rb");
+	File = D3DO_OpenDataFile("MAPNAMES.TXT", "rb");
 	if (!File) {
 		return;
 	}

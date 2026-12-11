@@ -210,7 +210,7 @@ typedef enum {			/* Enums for platform types */
 typedef enum {		/* Enums for door types */
 	normaldoor,
 	close30ThenOpen,
-	close,
+	door_close,
 	open,
 	raiseIn5Mins
 } vldoor_e;
@@ -588,6 +588,7 @@ extern Word ElapsedTime;	/* Ticks elapsed between frames */
 extern Word MaxLevel;		/* Highest level selectable in menu (1-23) */
 extern Word *DemoDataPtr;	/* Running pointer to demo data */
 extern Word *DemoBuffer;	/* Pointer to demo data */
+extern Word *DemoEndPtr;	/* End pointer for demo playback bounds */
 extern Word ReadDemoWord(const Word *p);
 extern void WriteDemoWord(Word *p, Word value);
 extern Word JoyPadButtons;	/* Current joypad */

@@ -206,7 +206,7 @@ Boolean P_UseSpecialLine(mobj_t *thing,line_t *line)
 	/* Buttons */
 
 	case 42:		// Close Door
-		if (EV_DoDoor(line,close)) {
+		if (EV_DoDoor(line,door_close)) {
 			P_ChangeSwitchTexture(line,TRUE);
 		}
 		break;
@@ -343,7 +343,7 @@ Boolean P_UseSpecialLine(mobj_t *thing,line_t *line)
 		}
 		break;
 	case 50:		// Close Door
-		if (EV_DoDoor(line,close)) {
+		if (EV_DoDoor(line,door_close)) {
 			P_ChangeSwitchTexture(line,FALSE);
 		}
 		break;

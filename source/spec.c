@@ -1,5 +1,5 @@
 #include "Doom.h"
-#include <String.h>
+#include <string.h>
 
 Word NumFlatAnims;		/* Number of flat anims */
 anim_t FlatAnims[] = {
@@ -326,7 +326,7 @@ void P_CrossSpecialLine(line_t *line,mobj_t *thing)
 		line->special = 0;
 		break;
 	case 3:			/* Close Door */
-		EV_DoDoor(line,close);
+		EV_DoDoor(line,door_close);
 		line->special = 0;
 		break;
 	case 4:			/* Raise Door */
@@ -456,7 +456,7 @@ void P_CrossSpecialLine(line_t *line,mobj_t *thing)
 		EV_CeilingCrushStop(line);
 		break;
 	case 75:		/* Close Door */
-		EV_DoDoor(line,close);
+		EV_DoDoor(line,door_close);
 		break;
 	case 76:		/* Close Door 30 */
 		EV_DoDoor(line,close30ThenOpen);

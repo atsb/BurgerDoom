@@ -157,6 +157,10 @@ Word MiniLoop(void(*start)(void),void(*stop)(void),
 				exit = ga_exitdemo;			/* Exit the demo */
 				break;
 			}
+			if (DemoEndPtr && DemoDataPtr >= DemoEndPtr) {
+				exit = ga_completed;		/* End of demo buffer */
+				break;
+			}
 			/* Get a joypad from demo data */
 			JoyPadButtons = buttons = GetDemoCmd();
 		}
@@ -385,7 +389,7 @@ static const char *ExternalDemoName(Word demoname)
 static int GetExternalDemoPath(Word demoname, char *path, size_t pathSize)
 {
 	const char *name = ExternalDemoName(demoname);
-	char *base;
+	const char *base;
 	size_t baseLen;
 
 	if (!name || !path || pathSize == 0) {
@@ -399,13 +403,11 @@ static int GetExternalDemoPath(Word demoname, char *path, size_t pathSize)
 
 	baseLen = strlen(base);
 	if (baseLen + strlen(name) + 1 > pathSize) {
-		SDL_free(base);
 		return 0;
 	}
 
 	memcpy(path, base, baseLen);
 	memcpy(path + baseLen, name, strlen(name) + 1);
-	SDL_free(base);
 	return 1;
 }
 
@@ -447,7 +449,9 @@ static void RunDemo(Word demoname)
 		return;
 	}
 
+	DemoEndPtr = demo + (demoSize / sizeof(Word));
 	exit = G_PlayDemoPtr(demo);		/* Play the demo; header supplies skill/map */
+	DemoEndPtr = 0;
 	ReleaseAResource(demoname);			/* Release the demo data */
 	if (exit == ga_exitdemo) {		/* Quit? */
 		RunMenu();

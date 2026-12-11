@@ -370,7 +370,7 @@ void A_Look(mobj_t *actor)
 
 void A_Chase(mobj_t *actor)
 {
-	long delta;
+	Long delta;
 	Word Sound;
 	mobjinfo_t *info;
 
