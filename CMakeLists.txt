@@ -690,6 +690,22 @@ else()
             "${CMAKE_INSTALL_BINDIR}"
     )
 
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/doom3do.desktop")
+        install(FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/doom3do.desktop"
+            DESTINATION
+                "${CMAKE_INSTALL_DATAROOTDIR}/applications"
+        )
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/doom3do.png")
+        install(FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/doom3do.png"
+            DESTINATION
+                "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/256x256/apps"
+        )
+    endif()
+
     if(DOOM3DO_BUNDLE_LINUX_DEPS)
         get_filename_component(DOOM3DO_WILDMIDI_LIB_DIR "${WILDMIDI_LIBRARY}" DIRECTORY)
         file(GLOB DOOM3DO_WILDMIDI_SO_FILES "${DOOM3DO_WILDMIDI_LIB_DIR}/libWildMidi.so*")

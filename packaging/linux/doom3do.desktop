@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Burger Doom
+Comment=DOOM 3DO Modern Port
+Exec=doom3do
+Icon=doom3do
+Categories=Game;ActionGame;
+Terminal=false

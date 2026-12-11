@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+HERE="$(dirname "$(readlink -f "$0")")"
+
+for libdir in "${HERE}/usr/lib" "${HERE}/usr/lib64" "${HERE}/usr/lib/x86_64-linux-gnu" "${HERE}/usr/lib/aarch64-linux-gnu"; do
+    if [ -d "${libdir}" ]; then
+        LD_LIBRARY_PATH="${libdir}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+    fi
+done
+export LD_LIBRARY_PATH
+
+# If launched outside a data directory (e.g. double-clicked from a desktop
+# file manager), look for REZFILE alongside the .AppImage file itself.
+if [ ! -f "REZFILE" ] && [ -n "${APPIMAGE:-}" ]; then
+    APPIMAGE_DIR="$(dirname "${APPIMAGE}")"
+    if [ -f "${APPIMAGE_DIR}/REZFILE" ]; then
+        cd "${APPIMAGE_DIR}"
+    fi
+fi
+
+exec "${HERE}/usr/bin/doom3do" "$@"
