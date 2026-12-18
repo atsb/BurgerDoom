@@ -27,23 +27,33 @@ public final class Launcher extends ComponentActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         model = new ViewModelProvider(this).get(ImportModel.class);
+        int dp = Math.round(16 * getResources().getDisplayMetrics().density);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         LinearLayout panel = new LinearLayout(this);
+        panel.setPadding(2 * dp, dp, 2 * dp, dp);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
         TextView title = new TextView(this);
-        title.setText("Doom 3DO Launcher");
+        title.setText(getTitle());
+        title.setGravity(Gravity.CENTER);
         title.setTextSize(28);
-        panel.addView(title);
+        panel.addView(title, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         status = new TextView(this);
 
         status.setGravity(Gravity.CENTER);
-        panel.addView(status);
+        status.setSingleLine(false);
+        status.setMaxWidth(28 * dp);
+        status.setPadding(0, dp, 0, dp);
+        status.setTextSize(16);
+        panel.addView(status, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         load = new Button(this);
         load.setText("Load Data");
         load.setAllCaps(false);
         load.setOnClickListener(v -> picker.launch(null));
-        panel.addView(load);
-        setContentView(panel);
+        panel.addView(load, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        scroll.addView(panel);
+        setContentView(scroll);
         load.setEnabled(false);
         model.state.observe(this, message -> {
             if (message == null) { play(); return; }
@@ -55,7 +65,7 @@ public final class Launcher extends ComponentActivity {
     }
 
     private void play() {
-        startActivity(new Intent(this, org.libsdl.app.SDLActivity.class));
+        startActivity(new Intent(this, GameActivity.class));
         finish();
     }
 
@@ -70,7 +80,7 @@ public final class Launcher extends ComponentActivity {
             IO.execute(() -> {
                 try {
                     if (!importer.ready()) {
-                        state.postValue("Select the folder containing REZFILE, Music and Sounds. Use a gamepad or keyboard and mouse.");
+                        state.postValue("Select the folder containing REZFILE, Music and Sounds.\nUse a gamepad or keyboard and mouse.");
                         return;
                     }
                     state.postValue(null);

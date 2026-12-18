@@ -2,7 +2,7 @@
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
-    <application android:label="Doom 3DO Launcher" android:allowBackup="false"
+    <application android:label="Doom 3DO" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
        >
         <activity android:name=".Launcher" android:exported="true" android:screenOrientation="sensorLandscape"
@@ -12,7 +12,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name="org.libsdl.app.SDLActivity" android:exported="false"
+        <activity android:name=".GameActivity" android:exported="false"
             android:process=":game" android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|uiMode|screenLayout|smallestScreenSize|density|locale|layoutDirection|fontScale|touchscreen"/>
     </application>
