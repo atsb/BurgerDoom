@@ -6,6 +6,10 @@ cd deps
 if [[ ! -d SDL ]]; then
   git clone --depth 1 --branch release-3.4.16 https://github.com/libsdl-org/SDL.git SDL
 fi
+patch="$PWD/../sensor.patch"
+if ! git -C SDL apply --reverse --check "$patch" 2>/dev/null; then
+  git -C SDL apply "$patch"
+fi
 if [[ ! -d wildmidi ]]; then
   git clone --depth 1 --branch "${WILDMIDI_TAG:-wildmidi-0.5.0}" https://github.com/Mindwerks/wildmidi.git wildmidi
 fi
