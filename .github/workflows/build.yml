@@ -281,10 +281,10 @@ jobs:
           gradle-version: '8.13'
       - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
       - run: bash android/dependencies.sh
-      - run: gradle -p android assembleDebug
+      - run: gradle -p android assembleRelease
       - name: Check APK contents
         run: |
-          unzip -Z1 android/build/outputs/apk/debug/*.apk > apk-files
+          unzip -Z1 android/build/outputs/apk/release/*.apk > apk-files
           for abi in arm64-v8a x86_64; do
             for lib in main SDL3; do
               grep -Fx "lib/$abi/lib$lib.so" apk-files
@@ -295,5 +295,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BurgerDoom-Android
-          path: android/build/outputs/apk/debug/*.apk
+          path: android/build/outputs/apk/release/*.apk
           if-no-files-found: error

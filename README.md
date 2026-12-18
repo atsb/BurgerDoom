@@ -60,9 +60,9 @@ Use JDK 17, Gradle 8.13, Android SDK 36, NDK 28.2.13676358 and SDK CMake 3.22.1.
 On Linux or macOS set ANDROID_HOME, then run from the project root
 
     bash android/dependencies.sh
-    gradle -p android assembleDebug
+    gradle -p android  assembleRelease 
 
-Install the debug APK from android/build/outputs/apk/debug/. Android 8 or later
+Install the APK from android/build/outputs/apk/release/. Android 8 or later
 on arm64-v8a or x86_64 is required. No game data is bundled.
 Choose Load Data and select an extracted folder containing REZFILE, Music and
 Sounds. Optional PREZFILE and startup files are supported. Keep the original file
