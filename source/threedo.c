@@ -39,7 +39,13 @@ static Fixed SkyScales[6] = {
 #endif
 #include <time.h>
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_main.h>
+#include <unistd.h>
+#include <GLES3/gl3.h>
+#else
 #include <SDL3/SDL_opengl.h>
+#endif
 #ifndef APIENTRY
 #define APIENTRY
 #endif
@@ -4704,8 +4710,13 @@ static int D3DO_InitOpenGLFilter(void)
         return 0;
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef __ANDROID__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
 
@@ -4786,6 +4797,10 @@ static int D3DO_InitOpenGLFilter(void)
         0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 
     gGL.UseProgram(gGLProgram);
+#ifdef __ANDROID__
+    gGL.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_BLUE);
+    gGL.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+#endif
     gGL.Uniform1i(gGLUniformTexture, 0);
     gGL.Uniform4f(gGLUniformResolution, 320.0f, 200.0f, 1.0f / 320.0f, 1.0f / 200.0f);
     gGL.Uniform4f(gGLUniformScanline, 0.34f, 1.65f, 0.18f, 0.92f);
@@ -4846,7 +4861,11 @@ static int D3DO_PresentOpenGL(void)
     gGL.ActiveTexture(GL_TEXTURE0);
     gGL.BindTexture(GL_TEXTURE_2D, gGLTexture);
     gGL.TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, DOOM3DO_WIDTH, DOOM3DO_HEIGHT,
+#ifdef __ANDROID__
+        GL_RGBA, GL_UNSIGNED_BYTE, gPresentPixels);
+#else
         GL_BGRA, GL_UNSIGNED_BYTE, gPresentPixels);
+#endif
     gGL.UseProgram(gGLProgram);
     gGL.BindVertexArray(gGLVAO);
     gGL.DrawArrays(GL_TRIANGLES, 0, 6);
@@ -5332,6 +5351,11 @@ void ClearPrefsFile(void)
 
 int main(int argc, char** argv)
 {
+#ifdef __ANDROID__
+    const char *files = SDL_GetAndroidInternalStoragePath();
+    if (!files || chdir(files) || chdir("game")) return 1;
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#endif
     const char* record_demo = NULL;
     const char* play_demo = NULL;
     int i;

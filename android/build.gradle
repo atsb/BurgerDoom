@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+android {
+    namespace 'org.atsb.burgerdoom'
+    compileSdk 36
+    ndkVersion '28.2.13676358'
+    defaultConfig {
+        applicationId 'org.atsb.burgerdoom'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '2.0.0'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        externalNativeBuild.cmake {
+            targets 'main', 'SDL3-shared'
+            arguments '-DSDL_SHARED=ON', '-DSDL_STATIC=OFF', '-DSDL_TEST_LIBRARY=OFF'
+        }
+    }
+    externalNativeBuild.cmake {
+        path file('../CMakeLists.txt')
+        version '3.22.1'
+    }
+    packaging.jniLibs.useLegacyPackaging = true
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['java', 'deps/SDL/android-project/app/src/main/java']
+        assets.srcDirs = ['../shaders']
+    }
+}
+

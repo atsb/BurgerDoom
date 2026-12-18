@@ -1,4 +1,4 @@
-name: Build BurgerDoom (Windows, macOS, Linux)
+name: Build BurgerDoom (Windows, macOS, Linux, Android)
 
 on:
   push:
@@ -263,4 +263,35 @@ jobs:
         with:
           name: BurgerDoom-Linux-x64
           path: build/DOOM3DO-*-x86_64.AppImage
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - run: bash android/dependencies.sh
+      - run: gradle -p android assembleDebug
+      - name: Check APK contents
+        run: |
+          unzip -Z1 android/build/outputs/apk/debug/*.apk > apk-files
+          for abi in arm64-v8a x86_64; do
+            for lib in main SDL3; do
+              grep -Fx "lib/$abi/lib$lib.so" apk-files
+            done
+          done
+          grep -Fx assets/doom3do.vert apk-files
+          grep -Fx assets/doom3do.frag apk-files
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BurgerDoom-Android
+          path: android/build/outputs/apk/debug/*.apk
           if-no-files-found: error

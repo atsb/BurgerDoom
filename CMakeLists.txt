@@ -9,6 +9,64 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+set(DOOM3DO_SOURCE_FILES
+
+    source/ammain.c
+    source/base.c
+    source/ceilng.c
+    source/change.c
+    source/data.c
+    source/dmain.c
+    source/doors.c
+    source/enemy.c
+    source/floor.c
+    source/fmain.c
+    source/game.c
+    source/info.c
+    source/inmain.c
+    source/inter.c
+    source/lights.c
+    source/map.c
+    source/maputl.c
+    source/mmain.c
+    source/mobj.c
+    source/move.c
+    source/omain.c
+    source/phase1.c
+    source/phase2.c
+    source/phase6.c
+    source/phase7.c
+    source/phase8.c
+    source/plats.c
+    source/pspr.c
+    source/rdata.c
+    source/rmain.c
+    source/setup.c
+    source/shoot.c
+    source/sight.c
+    source/slide.c
+    source/sound.c
+    source/spec.c
+    source/stmain.c
+    source/switch.c
+    source/tables.c
+    source/telept.c
+    source/tick.c
+    source/user.c
+    source/threedo.c
+    source/celutils.c
+    source/ResourceMgr.c
+)
+
+if(ANDROID)
+    add_subdirectory(android/deps/SDL SDL)
+    add_library(main SHARED ${DOOM3DO_SOURCE_FILES})
+    set(midi "${CMAKE_CURRENT_SOURCE_DIR}/android/deps/midi/${ANDROID_ABI}")
+    target_include_directories(main PRIVATE source "${midi}/include")
+    target_link_libraries(main PRIVATE SDL3::SDL3 "${midi}/lib/libWildMidi.a" m)
+    return()
+endif()
+
 # -----------------------------------------------------------------------------
 # Dependency roots
 #
@@ -296,54 +354,7 @@ endif()
 # Source files
 # -----------------------------------------------------------------------------
 
-set(DOOM3DO_SOURCE_FILES
 
-    source/ammain.c
-    source/base.c
-    source/ceilng.c
-    source/change.c
-    source/data.c
-    source/dmain.c
-    source/doors.c
-    source/enemy.c
-    source/floor.c
-    source/fmain.c
-    source/game.c
-    source/info.c
-    source/inmain.c
-    source/inter.c
-    source/lights.c
-    source/map.c
-    source/maputl.c
-    source/mmain.c
-    source/mobj.c
-    source/move.c
-    source/omain.c
-    source/phase1.c
-    source/phase2.c
-    source/phase6.c
-    source/phase7.c
-    source/phase8.c
-    source/plats.c
-    source/pspr.c
-    source/rdata.c
-    source/rmain.c
-    source/setup.c
-    source/shoot.c
-    source/sight.c
-    source/slide.c
-    source/sound.c
-    source/spec.c
-    source/stmain.c
-    source/switch.c
-    source/tables.c
-    source/telept.c
-    source/tick.c
-    source/user.c
-    source/threedo.c
-    source/celutils.c
-    source/ResourceMgr.c
-)
 
 # -----------------------------------------------------------------------------
 # Executable

@@ -53,3 +53,21 @@ Yes!  Due to the low resolution, I implemented GLSL (.frag .vert) shader support
 ## Why Burger Doom?
 Because 'Burger Becky' was the original programmer of the 3DO version.  It uses her BurgerLib2, and is a way of crediting her.
 
+
+## Android
+
+Use JDK 17, Gradle 8.13, Android SDK 36, NDK 28.2.13676358 and SDK CMake 3.22.1.
+On Linux or macOS set ANDROID_HOME, then run from the project root
+
+    bash android/dependencies.sh
+    gradle -p android assembleDebug
+
+Install the debug APK from android/build/outputs/apk/debug/. Android 8 or later
+on arm64-v8a or x86_64 is required. No game data is bundled.
+Choose Load Data and select an extracted folder containing REZFILE, Music and
+Sounds. Optional PREZFILE and startup files are supported. Keep the original file
+names inside the subfolders. The game uses a private copy on subsequent launches.
+Clearing app storage resets the import and preferences.
+
+Use a gamepad or a hardware keyboard and mouse with the desktop bindings above.
+There are no on-screen gameplay controls.
